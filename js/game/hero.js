@@ -40,7 +40,7 @@ export class Hero extends Actor {
   // ------------------------------------------------------------- numbers
   get maxHp() {
     const s = this.g.state;
-    return HERO.health + (s.level - 1) * 8 + (this.g.has('tough') ? 30 : 0);
+    return HERO.health + (s.level - 1) * 8 + (this.g.has('tough') ? 30 : 0) + (s.flags.bathed ? 15 : 0);
   }
 
   get maxFocus() {
@@ -93,6 +93,10 @@ export class Hero extends Actor {
     }
     if (!this.air && !this.legs.wet) Object.assign(this.last, { x: this.x, z: this.z, y: this.y });
     this.recharge(dt);
+    if (this.frozenT > 0) {
+      this.iced(dt, input);
+      return;
+    }
     if (this.healing > 0) {
       const bite = Math.min(this.healing, dt * 42);
       this.healing -= bite;
@@ -101,6 +105,11 @@ export class Hero extends Actor {
     this.squash = ease(this.squash || 1, this.sneaking && !this.air ? 0.84 : 1, 12, dt);
     for (const q of this.ghosts) q.t += dt;
     this.ghosts = this.ghosts.filter((q) => q.t < 0.28);
+    if (this.leaping(dt)) {
+      this.loop('run', 1.4);
+      if (Math.random() < dt * 50) this.ghosts.push({ x: this.x, y: this.y, z: this.z, f: this.frame(), flip: this.face < 0, t: 0 });
+      return;
+    }
     if (this.dodgeT > 0) {
       this.dodgeT -= dt;
       const k = HERO.dodgeSpeed * (0.35 + 0.65 * clamp(this.dodgeT / HERO.dodgeTime, 0, 1));
@@ -115,6 +124,38 @@ export class Hero extends Actor {
     else if (input) this.steer(dt, input);
     else this.legs.idle(dt);
     this.fall(dt);
+  }
+
+  // the word HOLD, said at you. it wears off, or you crack it, or you BREAK it
+  freeze(sec, hopeless = false) {
+    this.frozenT = sec;
+    this.acting = null;
+    this.clip = null;
+    this.dodgeT = 0;
+    this.legs.reset();
+    this.setSneak(false);
+    this.g.fx.burst('frozen', this.x, this.y + 1.1, this.z + 0.1, { s: 0.7, rate: 1.7, em: 0.55, col: [0.8, 0.9, 1, 1] });
+    if (!hopeless) this.g.tips.show('frozen');
+  }
+
+  iced(dt, input) {
+    const g = this.g;
+    this.frozenT -= dt;
+    this.fall(dt);
+    this.loop('breathing', 0);
+    if (input && (input.hit('jump') || input.hit('attack') || input.hit('dodge'))) {
+      this.frozenT -= 0.24;
+      g.fx.sparks(this.x, this.y + 1, this.z + 0.3, [0.8, 0.94, 1], 5, 3);
+      g.sound.play('shatter', { vol: 0.4, rate: 1.5, gap: 0.05 });
+    }
+    if (this.frozenT <= 0) this.thaw();
+  }
+
+  thaw() {
+    this.frozenT = 0;
+    this.safe = Math.max(this.safe, 0.5);
+    this.g.fx.sparks(this.x, this.y + 1, this.z, [0.8, 0.94, 1], 18, 5);
+    this.g.sound.play('shatter');
   }
 
   landed(speed, fell, under) {
@@ -157,7 +198,7 @@ export class Hero extends Actor {
     const open = g.world.outdoors && !g.fighting && !this.sneaking && input.push > 0.85 && !this.acting;
     this.runT = open ? (this.runT || 0) + dt : 0;
     if (this.runT > MOVE.sprintAfter) pace *= 1 + (MOVE.sprint - 1) * clamp((this.runT - MOVE.sprintAfter) / 0.5, 0, 1);
-    pace *= this.outfit.speed * (1 + (this.legs.level - 1) * 0.012) * (this.acting ? 0.22 : 1);
+    pace *= this.outfit.speed * (1 + (this.legs.level - 1) * 0.012) * (this.acting ? 0.22 : 1) * (g.fedT > 0 ? 1.12 : 1);
     if (this.slowT > 0) {
       this.slowT -= dt;
       pace *= 0.6;
@@ -385,6 +426,7 @@ export class Hero extends Actor {
   // attacking gives you away
   reveal() {
     this.quietT = 0;
+    this.g.words.endQuiet();
   }
 
   // ------------------------------------------------------------- getting out of the way
@@ -423,7 +465,7 @@ export class Hero extends Actor {
 
   hurt(dmg, from, o = {}) {
     const g = this.g;
-    if (this.dead || g.mode === 'talk' || g.cheat) return false;
+    if (this.dead || g.mode === 'talk' || g.mode === 'scene' || g.cheat) return false;
     if (this.safe > 0) {
       if (this.dodgeT > 0 && !this.closeCall) {
         this.closeCall = true;
@@ -466,6 +508,7 @@ export class Hero extends Actor {
       R.mist.push(q.f, q.x, q.y, q.z, { s: this.scale, flip: q.flip, em: 1, col: [0.45, 0.85, 1, 0.42 * (1 - q.t / 0.28)] });
     }
     super.draw(R);
+    if (this.frozenT > 0) R.mist.push(props.iceblock, this.x, this.y - 0.08, this.z + 0.12, { s: 0.86, col: [1, 1, 1, Math.min(1, this.frozenT * 3)] });
     if (this.legs.gliding) this.drawToggle(R);
     // seen through hills that stand in the way
     R.ghost.push(this.frame(), this.x, this.y, this.z, {

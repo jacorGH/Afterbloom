@@ -2,6 +2,7 @@
 // x grows to the east, z grows to the south. The Crown always hangs in the north.
 import { WATER } from '../world.js';
 import * as K from '../kit.js';
+import * as C from '../city.js';
 import { clamp } from '../../engine/math.js';
 
 const W = 116;
@@ -31,6 +32,8 @@ export const reach = {
     arch(w);
     brokerCamp(w);
     wayside(w);
+    westRoad(w);
+    hollows(w);
     highPlaces(w);
     plants(w);
     w.barks.push(
@@ -41,7 +44,7 @@ export const reach = {
       { id: 'arch', x: 14, z: 26, w: 18, d: 14 },
       { id: 'draft', x: 60, z: 114, w: 9, d: 9 },
     );
-    w.closed = { x: 70, z: 17, w: 25, d: 10.4 }; // ground the Order lets nobody walk on
+    w.closed = [{ x: 70, z: 17, w: 25, d: 10.4, faction: 'order' }]; // ground the Order lets nobody walk on
   },
 };
 
@@ -453,6 +456,21 @@ function brokerCamp(w) {
 }
 
 // ------------------------------------------------------------- things along the roads
+// an old road into the western haze. it doesn't go anywhere, unless you have the right lantern
+function westRoad(w) {
+  w.road([[38, 90], [30, 92.4], [20, 92], [9, 92.6], [-6, 92.6]], 2.6, 'road', 0.9);
+  w.entries.west = { x: 5.2, z: 92.8, face: 1 };
+  for (const [x, z] of [[8.4, 90.6], [8.4, 94.8]]) C.stoneLamp(w, x, z);
+  w.sprite('signpost', 12.6, 90.6, { r: 0.2 });
+  w.thing({ kind: 'sign', x: 12.6, z: 90.6, r: 1.5, label: 'Read', text: 'The letters have worn away, all but two words: “LANTERN” and “UP”.' });
+}
+
+// bricked up since before the Crown fell. BREAK opens them, and so does a firepot
+function hollows(w) {
+  K.hollow(w, 'hollow-a', 43.5, 50, 'cliff', {});
+  K.hollow(w, 'hollow-b', 33.5, 27, 'cliff', {});
+}
+
 function wayside(w) {
   w.sprite('signpost', 55.8, 86, { r: 0.2 });
   w.thing({ kind: 'sign', x: 55.8, z: 86, r: 1.5, label: 'Read', text: 'West: Lowlight. North: keep out, by order of the Order. East: “FREE HUGS”, in a hand you don’t trust.' });
@@ -503,6 +521,9 @@ function wayside(w) {
 
 // ------------------------------------------------------------- for people who look up
 function highPlaces(w) {
+  // two of the pieces still remember their word
+  K.listening(w, 'rise', 65.2, 119.4, 2.2);
+  K.listening(w, 'hold', 58.2, 58.4, 2.4);
   // broken pieces of the Crown still push the air upward
   K.draft(w, 63.4, 119, 1.9, 10);
   K.draft(w, 60.4, 59.8, 2.1, 12.5);

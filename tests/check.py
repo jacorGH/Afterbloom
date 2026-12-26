@@ -3,7 +3,7 @@
     python3 tests/check.py            everything (about three minutes)
     python3 tests/check.py routes     only the parts you name
 
-Parts: reach, camera, hands, routes, lose, touch, copies, sizes, fits, offline, fights
+Parts: reach, camera, moves, words, hands, routes, stair, lose, touch, copies, sizes, fits, offline, fights
 Needs: pip install playwright, and Google Chrome.
 Pictures land in tests/shots/ (not part of the game: don't upload them).
 """
@@ -75,7 +75,7 @@ async def reach(p, url):
     b, c, pg = await open_game(p, url)
     js = (ROOT / 'tests/reachable.js').read_text()
     js = js[js.index('(place)'):]
-    for place in ['shelter', 'reach', 'court', 'range']:
+    for place in ['shelter', 'reach', 'court', 'range', 'stair', 'house', 'roof']:
         out = [o for o in await pg.evaluate(js, place) if 'courtgate' not in o]
         check(f'everything in {place} can be reached', not out, out or '')
     await b.close()
@@ -87,7 +87,7 @@ async def camera(p, url):
     js = js[js.index('(place)'):]
     for w, h, held in [(390, 844, 'upright'), (844, 390, 'sideways')]:
         b, c, pg = await open_game(p, url, w, h)
-        for place in ['shelter', 'reach', 'court', 'range']:
+        for place in ['shelter', 'reach', 'court', 'range', 'stair', 'house', 'roof']:
             r = await pg.evaluate(js, place)
             check(f'camera, {held}: clear view from {r["spots"]} spots in {place}', not r['out'], r['out'][:6] or '')
         await b.close()
@@ -112,10 +112,27 @@ async def moves(p, url):
     await pg.evaluate("robot.place('range', 20, 27), afterbloom.foes = []")
     r = await pg.evaluate("robot.run('yard')")
     check('the yard run can be finished', r['done'], r['time'] if r['done'] else r['each'])
-    for place, n in [('reach', 50), ('range', 12), ('shelter', 12), ('court', 16)]:
+    for place, n in [('reach', 50), ('range', 12), ('shelter', 12), ('court', 16), ('stair', 50), ('house', 24), ('roof', 10)]:
         r = await pg.evaluate(f"moves.monkey('{place}', {n}, 12, 7)")
         check(f'pressing everything at random never gets you stuck in {place}', not r['bad'], r['bad'][:6] or '')
     check('no errors while moving', not pg.errors, pg.errors[:3] or '')
+    await b.close()
+
+
+# ------------------------------------------------------------- the Words of the Crown
+async def words(p, url):
+    b, c, pg = await open_game(p, url)
+    await pg.add_script_tag(path=str(ROOT / 'tests/words.js'))
+    w = await pg.evaluate('wordTest()')
+    check('RISE throws you up, and them', w['rise'] > 6 and w['tossed'] > 1.2 and w['tossHurt'] > 5, w)
+    check('a word costs your breath', w['waits'])
+    check('HOLD stops people and arrows', w['held'] and w['thawed'] and not w['shots'])
+    check('and turns deep water to ice', w['ice'])
+    check('COME brings light foes, and takes you to heavy ones and lamp posts', w['pulled'] and w['flew'] and w['lamp'], w)
+    check('HUSH makes them forget you', w['forgot'] and w['unseen'])
+    check('BREAK breaks', w['broke'] > 30, w['broke'])
+    check('splinters make a word stronger', w['deeper'])
+    check('no errors while speaking', not pg.errors, pg.errors[:3] or '')
     await b.close()
 
 
@@ -131,6 +148,30 @@ async def routes(p, url):
         s = r['state']
         check(f'route {name}' + (', closing the game all the time' if forgetful else ''), r['done'], r['log'][-1] if not r['done'] else f"{s['time']}s of play, level {s['level']}")
     check('no errors on the way', not pg.errors, pg.errors or '')
+    await b.close()
+
+
+# ------------------------------------------------------------- chapter two, five ways, and its duel
+async def stair(p, url):
+    b, c, pg = await open_game(p, url)
+    await pg.add_script_tag(path=str(ROOT / 'tests/stair.js'))
+    for name, forgetful in [('stairRoofs', 0), ('stairDoor', 0), ('stairWater', 0), ('stairLoud', 0), ('stairAll', 0), ('stairDoor', 1), ('stairAll', 1)]:
+        for go in range(3):
+            r = await pg.evaluate(f"robot.play('{name}', {{ difficulty: 'normal', forgetful: {forgetful} }})")
+            if r['done']:
+                break
+        s = r['state']
+        check(f'route {name}' + (', closing the game all the time' if forgetful else ''), r['done'], r['log'][-1] if not r['done'] else f"{s['time']}s of play, level {s['level']}")
+    q = await pg.evaluate('robot.lanterns()')
+    check('COME takes you up the mountain from lantern to lantern', q['n'] >= 5 and q['high'] > 12, q)
+    r = await pg.evaluate("(robot.chapterTwo(), afterbloom.cheat = true, afterbloom.state.flags.letter = true, afterbloom.enter('stair', { x: 41, z: 101 }), afterbloom.mode = 'play', afterbloom.input.on = true, afterbloom.foes = [], afterbloom.timers = [], robot.step(0.3), robot.run('lunch'))")
+    check('the Lunch Run can be finished', r['done'], r['time'] if r['done'] else r['each'])
+    await pg.evaluate('afterbloom.cheat = false')
+    rows = await pg.evaluate('robot.duels(8)')
+    print('      Lord Cinnabar: ' + ''.join(f"{q['who']}: {q['won']}/{q['of']} in {q['sec']:.0f}s   " for q in rows))
+    check('someone who dodges most of it beats Lord Cinnabar', rows[0]['won'] >= 6)
+    check('someone who never dodges usually does not', rows[-1]['won'] <= 5)
+    check('no errors on the Stair', not pg.errors, pg.errors[:3] or '')
     await b.close()
 
 
@@ -407,7 +448,7 @@ async def fights(p, url):
     await b.close()
 
 
-ALL = [reach, camera, moves, hands, routes, lose, touch, copies, sizes, fits, offline, fights]
+ALL = [reach, camera, moves, words, hands, routes, stair, lose, touch, copies, sizes, fits, offline, fights]
 
 
 async def main():

@@ -149,9 +149,15 @@ export class Legs {
     }
     const late = h.air && !this.jumped && this.offT < MOVE.late;
     if (h.air && !late) {
-      if (this.again || !g.has('secondwind') || this.dropping) return false;
-      this.again = true;
-      g.fx.ringAt(h.x, h.y, h.z, [0.6, 0.95, 1], 0.3, 1.3, 0.3);
+      // once more in mid-air: with Second Wind, and once again if Wing is with you
+      const own = g.has('secondwind') ? 1 : 0;
+      const wing = g.friends.some((f) => f.id === 'wing' && !f.down) ? 1 : 0;
+      this.again = +this.again || 0;
+      if (this.again >= own + wing || this.dropping) return false;
+      this.again++;
+      const lifted = this.again > own;
+      g.fx.ringAt(h.x, h.y, h.z, lifted ? [0.75, 0.5, 1] : [0.6, 0.95, 1], 0.3, 1.3, 0.3);
+      if (lifted) this.lifted = 0.5;
     }
     h.acting = null;
     h.clip = null;

@@ -13,6 +13,12 @@
     d.open = 1;
     d.update();
   }
+  // walls that BREAK, or a firepot, brings down
+  for (const t of w.things) {
+    if (t.kind !== 'crack') continue;
+    t.gone = true;
+    t.update();
+  }
   const Q = 4;
   const cols = w.W * Q;
   const rows = w.H * Q;
@@ -45,16 +51,16 @@
     return false;
   };
   for (const t of w.things) {
-    if (t.kind === 'door' || t.r <= 0) continue;
+    if (t.kind === 'door' || t.r <= 0 || t.y > w.at(t.x, t.z) + 1) continue; // roofs: the robot climbs those itself
     if (!near(t, t.r, true)) out.push(`${t.kind} ${t.id || t.label || ''} at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}`);
   }
   for (const s of w.spawns) {
-    if (s.type === 'eye') continue;
+    if (s.type === 'eye' || s.high) continue;
     if (!near(s, 1)) out.push(`${s.type} at ${s.x}, ${s.z}`);
     if (!w.free(s.x, s.z, 0.3, { swims: s.type === 'crab' })) out.push(`${s.type} stands inside something at ${s.x}, ${s.z}`);
     for (const [x, z] of s.walk || []) if (!near({ x, z }, 0.8)) out.push(`${s.type} walks to ${x}, ${z}, out of reach`);
   }
-  for (const [k, p] of Object.entries(w.entries)) if (!near(p, 0.8)) out.push(`entrance ${k}`);
+  for (const [k, p] of Object.entries(w.entries)) if (p.y === undefined && !near(p, 0.8)) out.push(`entrance ${k}`);
   // doorways must have a clear cell on both sides, or nobody finds the way through
   for (const d of w.things) {
     if (d.kind !== 'door') continue;

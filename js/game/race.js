@@ -15,6 +15,16 @@ export const RUNS = {
       [39, 60, 1.1], [29, 59, 1.1], [17.5, 59.5, 1.1], [22.4, 72.2, 0.9],
     ],
   },
+  lunch: {
+    name: 'The Lunch Run',
+    place: 'stair',
+    gold: 50,
+    silver: 66,
+    rings: [
+      [38, 103.8, 1.2], [34.6, 91.4, 1.1], [22.4, 90, 1.1], [29.4, 70, 1.1], [39.4, 71, 1.1],
+      [61, 71, 1.1], [86, 70.6, 1.1], [82.8, 101.6, 1.1], [64.6, 91.4, 1.1], [50, 110.8, 0.9],
+    ],
+  },
   yard: {
     name: 'Yard Run',
     place: 'range',
@@ -103,7 +113,7 @@ export class Race {
     g.sound.play('questdone');
     g.ui.toast(`${medal}: ${t} seconds${best && t < best ? '. Your best yet!' : ''}`, 'i_boot', 'skill');
     g.practice('legs', 8);
-    if (r.id === 'roofs') g.story.raced(medal);
+    g.story.raced(r.id, medal, s.best[r.id]);
     if (r.run.place !== 'range') g.save();
   }
 

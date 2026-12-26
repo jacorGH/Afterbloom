@@ -15,6 +15,7 @@ const HOURS = [
 
 const INDOORS = {
   shelter: { amb: [0.37, 0.4, 0.54], sun: [0.24, 0.26, 0.32], fog: [0.05, 0.05, 0.12], void: [0.028, 0.024, 0.06] },
+  house: { amb: [0.44, 0.36, 0.54], sun: [0.34, 0.26, 0.28], fog: [0.07, 0.03, 0.1], void: [0.035, 0.018, 0.055] },
   court: { amb: [0.36, 0.4, 0.62], sun: [0.24, 0.28, 0.42], fog: [0.04, 0.05, 0.14], void: [0.02, 0.024, 0.07] },
 };
 
@@ -25,8 +26,17 @@ export class Sky {
     this.dark = 0;
   }
 
-  // sets the light for this moment
+  // sets the light for this moment. some places have a light of their own
   apply(env, world, clock) {
+    this.byHour(env, world, clock);
+    const l = world.def.light;
+    if (!l) return;
+    for (const k of ['amb', 'sun', 'fog', 'sky', 'void', 'fogFrom', 'fogTo']) if (l[k]) env[k] = l[k];
+    if (l.sunDir) env.sunDir = norm(l.sunDir);
+    this.dark = l.dark ?? this.dark;
+  }
+
+  byHour(env, world, clock) {
     env.outdoors = world.outdoors;
     if (!world.outdoors) {
       const m = INDOORS[world.def.mood] || INDOORS.shelter;

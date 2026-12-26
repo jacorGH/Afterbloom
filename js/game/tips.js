@@ -9,7 +9,10 @@ const TIPS = {
   bounce: ['Tight cloth! Tents and awnings throw you a long way up.', 'jump'],
   above: ['Somebody’s right below you. Jump, then cut on the way down.', 'attack'],
   dropped: ['A drop strike. The further you fall, the harder it lands.', 'attack'],
-  splinter: ['A splinter of the Crown. They hang in high places, and each one makes your legs a little lighter.', 'jump'],
+  word: ['Tap the button to say the word again. It costs you your breath, which takes a moment to come back.', 'word'],
+  wheel: ['Slide to the word you want and let go.', null],
+  words2: ['You know two words now. Hold the button, slide to one, and let go.', 'word'],
+  splinter: ['A splinter of the Crown. They hang in high places. Each one makes your legs lighter, and a handful makes a word stronger: see Skills.', 'jump'],
   use: ['When something can be used, a button appears by your RIGHT thumb.', 'use'],
   attack: ['The big button cuts. Tap it three times for a finishing blow. You turn to face whoever is closest.', 'attack'],
   dodge: ['Red marks on the ground are blows about to land. Dodge through them: nothing can touch you mid-dodge.', 'dodge'],
@@ -26,11 +29,13 @@ const TIPS = {
   perk: ['You’ve levelled up. Choose a perk from the ring, under Skills.', 'ring'],
   night: ['It’s dark. Guards see a third less, and so does everything with too many eyes.', null],
   trespass: ['You’re not supposed to be here. Get seen, and you’ll be warned once.', null],
+  flap: ['Wing can lift you. In mid-air, tap jump again.', 'jump'],
+  frozen: ['Frozen! Tap jump, over and over, to crack the ice. Or BREAK it, once you can.', 'jump'],
   warden: ['Watch the ground. When the lamps on its shoulders brighten, be somewhere else.', 'dodge'],
 };
 
 // these can't wait: they're about what is happening right now
-const URGENT = new Set(['glide', 'above', 'swim', 'attack', 'dodge', 'shoot', 'shield', 'tonic', 'focus', 'asleep', 'warden', 'trespass']);
+const URGENT = new Set(['glide', 'above', 'swim', 'attack', 'dodge', 'shoot', 'shield', 'tonic', 'focus', 'asleep', 'warden', 'trespass', 'frozen']);
 
 export class Tips {
   constructor(g) {

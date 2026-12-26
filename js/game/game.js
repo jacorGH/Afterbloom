@@ -9,11 +9,15 @@ import { shelter } from '../world/places/shelter.js';
 import { reach } from '../world/places/reach.js';
 import { court } from '../world/places/court.js';
 import { range } from '../world/places/range.js';
+import { stair } from '../world/places/stair.js';
+import { house } from '../world/places/house.js';
+import { roof } from '../world/places/roof.js';
 import { CAMERA, DAY, DIFFICULTY } from '../config.js';
 import { ITEMS, LOOT, OUTFITS, PERKS, SKILLS, SKILL_MAX, LEVEL_EVERY, skillCost } from './data.js';
 import { Hero } from './hero.js';
 import { Foe } from './foes.js';
 import { Warden } from './warden.js';
+import { Cinnabar } from './cinnabar.js';
 import { Person, Friend, FRIENDS } from './friends.js';
 import { Combat } from './combat.js';
 import { Effects } from './effects.js';
@@ -22,13 +26,24 @@ import { Tips } from './tips.js';
 import { Sky } from './sky.js';
 import { Uses } from './uses.js';
 import { Race } from './race.js';
+import { Words } from './words.js';
 import { Story } from '../story/story.js';
 import { QUESTS } from '../story/quests.js';
 import * as Save from './state.js';
 import { UI } from '../ui/ui.js';
 
-export const PLACES = { shelter, reach, court, range };
+export const PLACES = { shelter, reach, court, range, stair, house, roof };
 const COMES_BACK = new Set(['glowmite', 'hound', 'crab']); // wildlife returns when you rest
+// behind the title: a slow walk past the best views
+const VIEWS = {
+  reach: [[58, 66], [58, 61], [66, 62], [80, 48], [82, 36], [70, 50], [50, 74], [40, 74], [30, 77], [34, 86], [50, 92], [58, 78]],
+  stair: [[50, 116], [50, 102], [36, 98], [50, 94], [50, 80], [24, 77], [50, 74], [62, 60], [50, 57], [50, 41], [24, 37], [50, 30], [50, 60], [86, 99]],
+};
+// what a guard says to somebody who shouldn't be there: once politely, then not
+const WARNINGS = {
+  order: ['Back from the door! The captain said NOBODY. I won’t shout twice.', 'You were told! Shields!'],
+  hand: ['Invitation? No? Then turn round, and walk. Nicely.', 'That isn’t walking. HOUSE! To me!'],
+};
 
 export class Game {
   constructor(canvas) {
@@ -45,6 +60,7 @@ export class Game {
     this.story = new Story(this);
     this.uses = new Uses(this);
     this.race = new Race(this);
+    this.words = new Words(this);
     this.foes = [];
     this.friends = [];
     this.people = [];
@@ -140,11 +156,9 @@ export class Game {
     if (!this.hero || this.place === 'range' || this.hero.dead || this.showroom) return false;
     const s = this.state;
     s.place = this.place;
-    if (this.trial) {
-      s.x = 26.5;
-      s.z = 37;
-      s.y = null;
-    } else if (!this.fighting) {
+    if (this.place === 'roof') Object.assign(s, { place: 'house', x: 30, z: 14, y: null }); // before the fight
+    else if (this.trial) Object.assign(s, { x: 26.5, z: 37, y: null });
+    else if (!this.fighting) {
       const at = this.hero.last; // never in mid-air
       s.x = +at.x.toFixed(2);
       s.z = +at.z.toFixed(2);
@@ -182,6 +196,7 @@ export class Game {
     this.tracers = [];
     this.fx.clear();
     this.race.stop();
+    if (this.world?.deckBins) this.words.clear();
     this.combat.clear();
     this.aim.on = this.aim.firing = false;
     this.aim.seen = null;
@@ -195,6 +210,7 @@ export class Game {
     this.hero.face = 1;
     if (id !== 'range') this.furnish(w);
     this.R.setWorld(w);
+    this.R.setSky(def.sky || 'tower');
     this.redraw(true);
     w.spawns.forEach((q, i) => this.spawn(q, `${id}:${q.id || i}`));
     for (const f of s.friends) this.addFriend(f, true);
@@ -204,8 +220,10 @@ export class Game {
     this.lost = null;
     this.zone = null;
     this.lastFight = 99;
-    this.sound.air(id === 'reach' || id === 'range' ? 'wind' : id);
+    this.fedT = Math.max(0, this.fedT || 0);
+    this.sound.air(w.outdoors ? 'wind' : id);
     if (id === 'court') this.arriveCourt();
+    this.story.arrived(id, at);
     this.ui.map.newPlace(w);
     this.ui.moved();
     this.ui.hud.refresh();
@@ -216,13 +234,17 @@ export class Game {
   furnish(w) {
     const s = this.state;
     const f = s.flags;
-    w.things = w.things.filter((t) => t.kind !== 'npc' || this.story.present(t));
+    w.things = w.things.filter((t) => !(t.kind === 'npc' || t.only || t.unless || t.hide) || this.story.present(t));
     for (const t of w.things) {
       if (t.kind === 'npc') this.people.push(new Person(this, t));
       if (t.kind === 'box' && s.opened[t.id]) t.empty = true;
       if ((t.kind === 'item' || t.kind === 'splinter') && s.opened[t.id]) t.gone = true;
       if (t.kind === 'door' && t.id && f[`door_${t.id}`]) t.locked = false;
       if (t.kind === 'door') t.update();
+      if (t.kind === 'crack' && s.opened[t.id]) {
+        t.gone = true;
+        t.update();
+      }
       if (t.kind === 'breaker' && f[`breaker_${t.id}`]) this.uses.lightBreaker(t);
       if (t.kind === 'core' && f.haveCore) t.gone = true;
     }
@@ -232,7 +254,8 @@ export class Game {
     const s = this.state;
     if (s.dead[id] || (q.id && s.dead[q.id])) return null;
     if (q.type === 'warden' && s.flags.wardenDone && !s.flags.wardenSpared) return null;
-    const F = q.type === 'warden' ? Warden : Foe;
+    if (q.unless && s.flags[q.unless]) return null;
+    const F = { warden: Warden, cinnabar: Cinnabar }[q.type] || Foe;
     const f = new F(this, q, id);
     if (q.type === 'warden' && s.flags.wardenDone) f.asleepForGood = true;
     this.foes.push(f);
@@ -290,6 +313,7 @@ export class Game {
       scale *= this.slowK;
     }
     if (this.mode === 'focus') scale = 0.015;
+    if (this.ui.wheel.on) scale *= 0.12; // time to pick a word
     const step = paused ? 0 : dt * scale;
     if (this.hero && !paused) this.live(step, dt);
     this.aim.update(dt);
@@ -305,10 +329,16 @@ export class Game {
     if (!this.hero) return;
     const roof = this.R.roof;
     const h = this.hero;
-    const room = this.showroom || h.y > this.world.lid(h.x, h.z, -99) - 0.4 ? null : this.world.roomAt(h.x, h.z);
+    let room = this.showroom || h.y > this.world.lid(h.x, h.z, -99) - 0.4 ? null : this.world.roomAt(h.x, h.z);
+    if (!room && !this.showroom) {
+      // a gate or a wall right in front of you is as bad as a roof. one at a time: the last one comes back first
+      const v = this.world.veils.find((q) => h.x > q.x && h.z > q.z && h.x < q.x + q.w && h.z < q.z + q.d && h.y < q.top);
+      if (v && (v.id === roof.id || roof.fade < 0.06)) room = v;
+    }
     if (room && room.id !== roof.id) roof.fade = 0;
     if (room) roof.id = room.id;
-    roof.fade = ease(roof.fade, room ? 1.05 : 0, 9, dt);
+    // you can still make out a wall you'd bump into
+    roof.fade = ease(roof.fade, !room ? 0 : room.id < 1000 ? 1.05 : 0.8, 9, dt);
   }
 
   live(dt, real) {
@@ -337,6 +367,7 @@ export class Game {
     this.fx.update(dt);
     if (this.showroom) return;
     this.doors(real);
+    this.world.def.tick?.(this, dt);
     if (!playing) return;
     s.time += real;
     s.clock = (s.clock + dt / DAY) % 1;
@@ -345,6 +376,9 @@ export class Game {
     if (this.fighting) this.lastFight = 0;
     this.mend(dt);
     this.race.update(real);
+    if (this.input.hit('word')) this.words.speak();
+    for (let k = 1; k <= 5; k++) if (this.input.hit(`word${k}`)) this.words.speak(this.words.known[k - 1]);
+    this.words.update(dt);
     this.intoHaze(real);
     this.where();
     this.uses.look();
@@ -378,6 +412,12 @@ export class Game {
   // out of danger, wounds close by themselves, up to half
   mend(dt) {
     const h = this.hero;
+    // noodles work even while somebody's hitting you
+    if (this.fedT > 0) {
+      this.fedT -= dt;
+      if (!h.dead) h.hp += dt * 1.6;
+      if (this.fedT <= 0) this.ui.toast('The noodles have worn off.', 'i_noodles');
+    }
     if (this.lastFight < 6 || h.dead) return;
     if (h.hp < h.maxHp * 0.5) h.hp += dt * 2.4;
     h.focus = Math.min(h.maxFocus, h.focus + dt * 9);
@@ -451,8 +491,15 @@ export class Game {
     const h = this.hero;
     const w = this.world;
     if (!this.lost) {
-      if (this.toHaze() > 1.1 || h.dead) return;
-      this.lost = { t: 0 };
+      const sheer = w.def.sheer !== undefined;
+      if ((this.toHaze() > 1.1 && !(sheer && h.y < w.def.sheer)) || h.dead || this.traveling) return;
+      const way = this.story.throughHaze(h, w);
+      if (way) {
+        this.sound.play('blink', { rate: 0.5 });
+        this.travel(...way);
+        return;
+      }
+      this.lost = { t: 0, at: { ...h.last } };
       this.input.on = false;
       this.sound.play('blink', { rate: 0.6 });
       return;
@@ -461,12 +508,15 @@ export class Game {
     const was = l.t;
     l.t += real;
     if (was < 0.8 && l.t >= 0.8) {
-      const x = clamp(h.x, 7, w.W - 7);
-      const z = clamp(h.z, 7, w.H - 7);
-      const p = w.findFree(x, z, 0.4);
-      h.x = p.x;
-      h.z = p.z;
-      h.y = w.floor(p.x, p.z, w.at(p.x, p.z), true);
+      if (w.def.sheer !== undefined) {
+        // nothing out there but air: back to where you stood
+        const at = l.at.y > w.def.sheer ? l.at : this.landing(w, w.entries.start);
+        Object.assign(h, { x: at.x, z: at.z, y: at.y });
+      }
+      else {
+        const p = w.findFree(clamp(h.x, 7, w.W - 7), clamp(h.z, 7, w.H - 7), 0.4);
+        Object.assign(h, { x: p.x, z: p.z, y: w.floor(p.x, p.z, w.at(p.x, p.z), true) });
+      }
       h.air = false;
       h.vy = 0;
       h.legs.reset();
@@ -477,7 +527,7 @@ export class Game {
     if (l.t < 1.7) return;
     this.lost = null;
     this.input.on = this.mode === 'play';
-    this.story.haze();
+    if (w.def.sheer === undefined) this.story.haze();
   }
 
   where() {
@@ -502,6 +552,8 @@ export class Game {
     this.wasTrespass = t;
     if (this.place === 'shelter' && s.quests.wake?.stage === 'ward' && h.z > 38.6 && h.x > 15) this.quest('wake', 'lift');
     if (this.sky.dark > 0.75 && w.outdoors) this.tips.show('night');
+    // the fallen pieces start to hum, once you're near one or have been around for a while
+    if (this.place === 'reach' && !s.quests.words && !this.fighting && (s.found.lowlight || Math.hypot(h.x - 65, h.z - 118) < 9)) this.story.humming();
   }
 
   zoneIn(z) {
@@ -517,6 +569,7 @@ export class Game {
     }
     if (z.id === 'sneaklesson') this.tips.show('asleep');
     if (z.id === 'trial') this.meetWarden();
+    this.story.zone(z);
     if (z.id === 'lowlight' && !s.quests.lamp?.done && s.quests.lamp?.stage === 'find' && s.flags.haveCore) this.quest('lamp', 'choose');
   }
 
@@ -547,30 +600,48 @@ export class Game {
     this.ui.map.dirty = true;
   }
 
+  // whose ground you're on without their leave, or nothing
   trespassing() {
-    const c = this.world.closed;
-    if (!c) return false;
-    const f = this.state.flags;
-    if (f.orderHostile || f.gateOpen || this.count('writ') || f.ended || this.disguised('order')) return false;
     const h = this.hero;
-    return h.x > c.x && h.z > c.z && h.x < c.x + c.w && h.z < c.z + c.d;
+    for (const c of this.world.closed || []) {
+      if (h.x < c.x || h.z < c.z || h.x > c.x + c.w || h.z > c.z + c.d) continue;
+      return this.welcome(c) ? null : c.faction;
+    }
+    return null;
+  }
+
+  welcome(c) {
+    const f = this.state.flags;
+    if (this.disguised(c.faction)) return true;
+    if (c.faction === 'order') return !!(f.orderHostile || f.gateOpen || this.count('writ') || f.ended);
+    return !!(f.houseHostile || f.cinnabarDone || (this.guest() && (c.guests || f.upstairs)));
+  }
+
+  masked() {
+    return !!OUTFITS[this.state.outfit].mask;
+  }
+
+  // somebody with an invitation, a mask and nice manners
+  guest() {
+    return this.masked() && !this.blown && !this.state.flags.houseHostile && this.count('invite') > 0;
   }
 
   caughtTrespassing(foe) {
-    for (const f of this.foes) if (f.faction === 'order') f.aware = 0;
+    const [polite, enough] = WARNINGS[foe.faction] || WARNINGS.order;
+    for (const f of this.foes) if (f.faction === foe.faction) f.aware = 0;
     if (!this.warned) {
       this.warned = true;
       foe.pauseT = 3;
       foe.mood = 'curious';
       foe.goal = { x: this.hero.x, z: this.hero.z };
-      this.ui.say(foe.name, 'Back from the door! The captain said NOBODY. I won’t shout twice.');
+      this.ui.say(foe.name, polite);
       this.sound.play('spotted');
       return;
     }
     if (this.warned === 2) return;
     this.warned = 2;
-    this.ui.say(foe.name, 'You were told! Shields!');
-    this.angerOrder();
+    this.ui.say(foe.name, enough);
+    this.anger(foe.faction);
   }
 
   // ------------------------------------------------------------- sides
@@ -582,13 +653,15 @@ export class Game {
     return !this.blown && this.outfitFaction() === faction;
   }
 
+  // some of them know everybody by their walk, whatever you're wearing
   disguisedFrom(f) {
-    return !!f.faction && this.disguised(f.faction);
+    return !!f.faction && !f.spawn.knows && this.disguised(f.faction);
   }
 
   hostile(f) {
-    if (f.kind === 'warden') return !!this.trial;
+    if (f.kind === 'warden' || f.kind === 'cinnabar') return !!this.trial;
     if (f.faction === 'order') return !!this.state.flags.orderHostile && !this.disguised('order');
+    if (f.faction === 'hand') return !!this.state.flags.houseHostile && !this.disguisedFrom(f);
     if (f.faction && this.disguised(f.faction)) return f.mood === 'fight';
     return true;
   }
@@ -597,10 +670,11 @@ export class Game {
   // unless you're creeping where you shouldn't be
   targets() {
     const h = this.hero;
+    const on = this.trespassing();
     return this.foes.filter((f) => {
       if (f.dead || f.asleepForGood) return false;
       if (f.mood === 'fight' || this.hostile(f)) return true;
-      return h.sneaking && f.faction === 'order' && (this.trespassing() || !!f.spawn.lookout);
+      return h.sneaking && (f.faction === on || (f.faction === 'order' && !!f.spawn.lookout));
     });
   }
 
@@ -610,13 +684,30 @@ export class Game {
       this.blown = true;
       this.ui.toast('Your disguise is blown.', 'i_mask');
     }
-    if (f.faction === 'order' && !this.state.flags.orderHostile) {
+    const at = { order: 'orderHostile', hand: 'houseHostile' }[f.faction];
+    if (at && !this.state.flags[at]) {
       // a quiet blow that nobody saw stays quiet
       this.later(0.8, () => {
-        const seen = !f.dead || this.foes.some((o) => o !== f && !o.dead && o.faction === 'order' && dist(o, f) < 9 && this.sees(o, f));
-        if (seen) this.angerOrder();
+        const seen = !f.dead || this.foes.some((o) => o !== f && !o.dead && o.faction === f.faction && dist(o, f) < 9 && this.sees(o, f));
+        if (seen) this.anger(f.faction);
       });
     }
+  }
+
+  anger(faction) {
+    if (faction === 'hand') this.angerHouse();
+    else this.angerOrder();
+  }
+
+  // the High House remembers you until you've slept on it
+  angerHouse() {
+    const f = this.state.flags;
+    if (f.houseHostile || f.cinnabarDone) return;
+    f.houseHostile = true;
+    this.rep('hand', -2);
+    this.ui.toast('The High House is after you. It forgets by morning: rest, and it’s over.', 'bannerhand');
+    this.story.panic();
+    for (const o of this.foes) if (o.faction === 'hand' && dist(o, this.hero) < 14) o.alarm(true);
   }
 
   angerOrder() {
@@ -657,6 +748,7 @@ export class Game {
 
   // a sound that others can hear
   noise(x, z, reach, strength = 0.5, place = false) {
+    if (this.words.quiet > 0 && !place) return;
     for (const f of this.foes) {
       const d = Math.hypot(f.x - x, f.z - z);
       if (d < reach) f.hears(x, z, strength * (1.2 - d / reach), place);
@@ -695,6 +787,7 @@ export class Game {
     }
     if (f.kind === 'captain' && this.place === 'reach') s.flags.vanceDead = true;
     if (f.kind === 'warden' && this.place === 'court') this.story.wardenFell();
+    if (f.kind === 'cinnabar') this.story.cinnabarFell(f);
     if (this.place === 'range') this.ui.range.fell(f);
   }
 
@@ -752,6 +845,7 @@ export class Game {
     this.sound.hush(1);
     this.fadeOut(() => {
       s.hp = 9999;
+      delete s.flags.houseHostile;
       const at = s.safe;
       if (this.place === 'range') this.enter('range', 'start');
       else this.enter(at.place, at.at);
@@ -787,19 +881,24 @@ export class Game {
     this.talk('warden', w);
   }
 
+  // the one you're facing, when it's just the two of you
+  rival() {
+    return this.foes.find((f) => f.kind === 'warden' || f.kind === 'cinnabar');
+  }
+
   startTrial() {
-    const w = this.foes.find((f) => f.kind === 'warden');
+    const w = this.rival();
     if (!w || this.trial) return;
     this.trial = true;
-    this.lock('courtdoor');
+    if (this.place === 'court') this.lock('courtdoor');
     w.begin();
     this.ui.boss(w);
-    this.tips.show('warden');
+    if (this.place === 'court') this.tips.show('warden');
   }
 
   openTrial() {
     this.trial = false;
-    this.unlock('courtdoor');
+    if (this.place === 'court') this.unlock('courtdoor');
     this.ui.boss(null);
     this.save();
   }
@@ -1011,6 +1110,16 @@ export class Game {
     this.ui.hud.refresh();
   }
 
+  eatNoodles() {
+    if (!this.count('noodles')) return;
+    this.take('noodles');
+    this.fedT = 120;
+    this.sound.play('heal', { rate: 1.2 });
+    this.fx.heal(this.hero);
+    this.ui.toast('Hot! For two minutes you mend as you go, and run faster.', 'i_noodles');
+    this.ui.hud.refresh();
+  }
+
   // ------------------------------------------------------------- the journal
   quest(id, stage, quiet = false) {
     const s = this.state;
@@ -1020,7 +1129,7 @@ export class Game {
     if (old && order.indexOf(old.stage) > order.indexOf(stage)) return;
     s.quests[id] = { stage, done: false };
     if (!old || id === s.track) s.track = id;
-    if (id === 'lamp') s.track = 'lamp';
+    if (QUESTS[id].main) s.track = id;
     if (!quiet) {
       // the next step of the quest you follow lights up in its own line instead
       if (!old) this.ui.questNote('New quest', QUESTS[id].name);
@@ -1050,6 +1159,8 @@ export class Game {
     const m = step && step[1](this);
     if (!m) return null;
     if (m.place === this.place) return m;
+    const far = this.story.wayTo(m.place);
+    if (far) return far;
     if (this.place === 'reach' && m.place === 'court') return s.flags.gateOpen || this.count('writ') || this.count('gatekey') ? { x: 82, z: 18.6 } : { x: 64, z: 23.4 };
     if (this.place === 'court' && s.flags.usedShaft && !s.flags.gateOpen) return { x: 29.4, z: 36.6 };
     if (this.place === 'court') return s.flags.usedDrain && !s.flags.gateOpen ? { x: 9, z: 66.8 } : { x: 26.5, z: 74 };
@@ -1089,6 +1200,7 @@ export class Game {
       s.clock = target;
       s.hp = 9999;
       for (const [k, type] of Object.entries(s.dead)) if (COMES_BACK.has(type)) delete s.dead[k];
+      if (s.flags.houseHostile) delete s.flags.houseHostile;
       const at = { x: this.hero.x, z: this.hero.z };
       this.blown = false;
       this.enter(this.place, at);
@@ -1105,17 +1217,17 @@ export class Game {
   }
 
   // ------------------------------------------------------------- the end of the chapter
-  ending(way) {
+  ending(way, o = {}) {
     this.mode = 'scene';
     this.input.on = false;
     this.sound.play('coregrab');
     this.fadeOut(() => {
       this.save();
       this.sound.music('intro');
-      this.ui.slides.play(this.story.endingSlides(way), () => {
-        this.ui.chapterEnd(way, () => {
-          const at = { town: { x: 28, z: 74.6 }, order: { x: 83, z: 38 }, hand: { x: 77.6, z: 105.4 } }[way];
-          this.enter('reach', at);
+      this.ui.slides.play(o.slides || this.story.endingSlides(way), () => {
+        this.ui[o.card || 'chapterEnd'](way, () => {
+          const at = o.at || { town: { x: 28, z: 74.6 }, order: { x: 83, z: 38 }, hand: { x: 77.6, z: 105.4 } }[way];
+          this.enter(o.place || 'reach', at);
           this.mode = 'play';
           this.input.on = true;
           this.save();
@@ -1193,7 +1305,7 @@ export class Game {
       const lead = this.fighting ? 0.3 : CAMERA.lead;
       x += h.dir.x * lead * clamp((h.moved || 0) / 5, 0, 1);
       z += h.dir.z * lead * 0.8 * clamp((h.moved || 0) / 5, 0, 1);
-      const w = this.trial && this.foes.find((f) => f.kind === 'warden');
+      const w = this.trial && this.rival();
       if (w) {
         x += clamp((w.x - h.x) * 0.4, -2.5, 2.5);
         z += clamp((w.z - h.z) * (tall ? 0.42 : 0.55), tall ? -4.2 : -4.6, tall ? 3 : 2);
@@ -1268,7 +1380,8 @@ export class Game {
   chooseMusic() {
     let want = this.zone?.music || this.world.def.music;
     if (this.state.flags.ended === 'hand' && want === 'town') want = 'reach';
-    if (this.trial) want = 'boss';
+    if (this.world.def.hushed?.(this)) want = null;
+    if (this.trial) want = this.world.def.duel || 'boss';
     else if (this.fighting || (this.lastFight < 4 && this.sound.want === 'fight')) {
       const big = this.foes.some((f) => !f.dead && f.mood === 'fight' && f.type.boss);
       want = big ? 'boss' : 'fight';
@@ -1281,10 +1394,14 @@ export class Game {
     this.mode = 'title';
     this.showroom = null;
     const keep = this.state;
+    // once you've seen the lanterns, the title shows them too
+    const place = Save.loadState()?.found.stairfoot ? 'stair' : 'reach';
+    this.views = VIEWS[place];
+    const [x, z] = this.views[0];
     this.state = Save.freshState();
     this.state.clock = 0.47;
-    this.showroom = { x: 58, z: 70, y: 1, zoom: 1.1 };
-    this.enter('reach', { x: 58, z: 70 });
+    this.showroom = { x, z, y: 1, zoom: 1.1 };
+    this.enter(place, { x, z });
     this.state = keep;
     this.titleT = 0;
     this.sound.music('title');
@@ -1293,8 +1410,7 @@ export class Game {
   showroomStep(dt) {
     if (!this.showroom) return;
     this.titleT += dt;
-    // a slow walk past the best views
-    const way = [[58, 66], [58, 61], [66, 62], [80, 48], [82, 36], [70, 50], [50, 74], [40, 74], [30, 77], [34, 86], [50, 92], [58, 78]];
+    const way = this.views;
     const t = (this.titleT / 9) % way.length;
     const i = Math.floor(t);
     const a = way[i];
@@ -1328,6 +1444,7 @@ export class Game {
     for (const a of [h, ...this.friends]) {
       a.alpha = aimed && a.z > aimed.z - 0.3 && dist(a, aimed) < 3.4 ? 0.22 : 1;
     }
+    if (this.words.quiet > 0) h.alpha = Math.min(h.alpha, 0.55);
     if (!this.showroom) h.draw(R);
     for (const f of this.friends) f.draw(R);
     for (const p of this.people) p.draw(R);
@@ -1336,12 +1453,13 @@ export class Game {
     this.drawTracers(R);
     this.uses.draw(R);
     this.race.draw(R);
+    this.words.draw(R);
     this.fx.draw(R);
     this.setLamps();
     R.focus = this.showroom ? null : [h.x, h.y, h.z];
     const post = R.post;
     post.fade = this.fade;
-    post.aim = this.aim.look;
+    post.aim = Math.max(this.aim.look, clamp(this.words.quiet * 1.5, 0, 0.7));
     const low = this.showroom || h.dead ? 0 : clamp(1 - h.hp / (h.maxHp * 0.34), 0, 1);
     const lost = this.lost ? Math.sin(clamp(this.lost.t / 1.7, 0, 1) * Math.PI) : 0;
     post.flash = [0.78, 0.68, 0.88, clamp(lost * 1.5, 0, 1)];

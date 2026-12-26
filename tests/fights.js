@@ -12,6 +12,7 @@
   ];
   const EARLY = { skills: { blade: 2 }, built: {} };
   const MID = { skills: { blade: 3, pistol: 2 }, built: { blade1: true } };
+  const LATE = { skills: { blade: 4, pistol: 3 }, built: { blade1: true } };
   const FIGHTS = [
     ['Glowmites', ['glowmite', 'glowmite'], EARLY],
     ['Rustjacks on the road', ['rust1', 'rust2', 'rustbow'], EARLY],
@@ -19,6 +20,9 @@
     ['Old Saw and his yard', ['rust1', 'rust2', 'rustbow', 'rust4', 'oldsaw'], MID],
     ['An Order patrol', ['knight', 'squire', 'archer'], MID],
     ['Court machines', ['sentry', 'sentinel'], MID],
+    ['A roof crew', ['footpad', 'stars', 'footpad'], LATE],
+    ['House guards', ['naginata', 'handblade', 'shade'], LATE],
+    ['A doorman and two cats', ['oni', 'cat', 'cat'], LATE],
     ['The Last Warden', 'warden', MID],
   ];
 

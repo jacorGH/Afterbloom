@@ -67,6 +67,37 @@ CAST = {
     'folk2': ('neutral_bloodstonealchemist', WALK),
     'folk3': ('neutral_merccaster1', WALK),
     'folk4': ('neutral_tribalcaster', WALK),
+    # ---- the Lantern Stair: the Hand and its palace
+    'footpad': ('f2_melee', FIGHT),
+    'handblade': ('f2_synergyunit', FIGHT),
+    'stars': ('f2_supekuta', FIGHT),
+    'oni': ('f2_tank', FIGHT),
+    'naginata': ('f2_onnabugeisha', FIGHT),
+    'palaceguard': ('f2_mech', FIGHT),
+    'shade': ('f2_deathphantom', FIGHT),
+    'cat': ('f2_onyxjaguar', FIGHT),
+    'cinnabar': ('f2_general', FIGHT),
+    'cinnabar2': ('f2_tier2general', FIGHT),
+    'panda': ('f2_pandabear', FIGHT),
+    'wing': ('neutral_mechaz0rwing', FIGHT),
+    'kiri': ('neutral_mercdaggerkiri', FIGHT),
+    # ---- the people who live there
+    'ochre': ('f2_eternitypainter', STAND),
+    'tansy': ('f2_twilightfox', WALK),
+    'ladle': ('f2_kindling', STAND),
+    'pip': ('f2_panddo', WALK),
+    'frog': ('neutral_goldenmantella', STAND),
+    'pledge': ('f2_ace', STAND),
+    'monkey': ('neutral_zukong', STAND),
+    'koi': ('neutral_koi', STAND),
+    'seven': ('f2_paperdropper', STAND),
+    'guest1': ('neutral_chloroara', STAND),
+    'guest2': ('neutral_gambler', STAND),
+    'guest3': ('neutral_mrgoldmclover', WALK),
+    'guest4': ('neutral_ladylocke', WALK),
+    'guest5': ('neutral_highhand', STAND),
+    'juggler': ('neutral_partyelf', STAND),
+    'soboro': ('neutral_soboro', STAND),
     # small wildlife
     'critter1': ('neutral_critterc', WALK),
     'critter2': ('neutral_critterd', WALK),
@@ -92,8 +123,16 @@ FX = {
     'plasma': 'fx_blueplasma_vertical',
     'blink': 'fx_f2_teleport',
     'purple': 'fx_explosionpurplesmoke',
+    # the Words of the Crown
+    'tornado': 'fx_tornadoswirl',
+    'vortex': 'fx_vortexswirl',
+    'frozen': 'fx_frozen',
+    'dragonseal': 'fx_f2_mistdragonseal',
+    'eclipse': 'fx_f2_heavenseclipse',
+    'tremor': 'fx_f5_tremor',
+    'whiteboom': 'fx_whiteexplosion',
 }
-SHEET = (4096, 2048)
+SHEET = (4096, 3072)
 
 
 def nums(text):

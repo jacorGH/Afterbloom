@@ -29,6 +29,7 @@ export const court = {
     p.room(37, 52, 2, 2, 'd');
     p.room(42, 41, 2, 3, 'd');
     p.room(38, 29, 11, 12, 'v'); // the machine's vault
+    p.room(43, 26, 2, 3, 'v').room(41, 21, 7, 5, 'v'); // bricked up behind the vault
     p.room(25, 42, 3, 3, 'd'); // the great door
     p.room(21, 34, 11, 8, 'a'); // antechamber
     p.room(25, 31, 3, 3, 'd');
@@ -177,6 +178,12 @@ function machine(w) {
   K.box(w, 39.4, 38.6, 'vault-chest', 'vault', {});
   w.thing({ kind: 'look', x: 46.6, z: 36.6, r: 1.5, label: 'Read', text: 'A tag on the frame: “EXHIBIT 5-A, one of five. Seized from its makers. Do NOT let the five be near each other.”' });
   w.sprite('slab2', 47.6, 38, { r: 0.4 });
+  // the other four stood here, until somebody moved them
+  K.crack(w, 'fivewall', 44, 28.5, 2, 1, 3.1, { y: 0, tex: 'courtwall' });
+  for (const x of [42, 43.7, 45.4, 47]) w.sprite('frame', x, 22, { s: 0.85 });
+  w.lamp(44.5, 1.8, 23.4, K.TEAL, 6, 0.8, { pulse: true });
+  w.thing({ kind: 'look', x: 44.5, z: 22.6, r: 1.9, label: 'Read', text: 'Four empty frames. The tags say 5-B, 5-C, 5-D and 5-E. Each has been signed for, the night before your trial, in the same neat hand: a single “7”.' });
+  K.box(w, 41.8, 24.8, 'five-chest', 'vault', {});
 }
 
 function antechamber(w) {

@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { units, picture } from '../engine/atlas.js';
 import { Sound } from '../engine/sound.js';
 import { paintUnit } from './hud.js';
-import { ITEMS, OUTFITS, OUTFIT_PRICE, PERKS, RECIPES, SHOPS, SKILLS, SKILL_MAX, skillCost } from '../game/data.js';
+import { ITEMS, OUTFITS, OUTFIT_PRICE, PERKS, RECIPES, SHOPS, SKILLS, SKILL_MAX, WORDS, skillCost } from '../game/data.js';
 import { QUESTS } from '../story/quests.js';
 import { DIFFICULTY, VERSION } from '../config.js';
 import * as Save from '../game/state.js';
@@ -117,6 +117,10 @@ export class Sheet {
       g.drinkTonic();
       this.draw();
     }, 'hot').disabled = g.hero.hp >= g.hero.maxHp;
+    if (this.item === 'noodles') this.button('Eat', () => {
+      g.eatNoodles();
+      this.close();
+    }, 'hot');
     if (this.item === 'bomb' || this.item === 'lure') this.button('Throw it', () => {
       const id = this.item;
       this.close();
@@ -164,6 +168,26 @@ export class Sheet {
           g.takePerk(id);
           this.draw();
         });
+        this.body.append(row);
+      }
+      this.body.append(el('<h3 class="sub">Skills</h3>'));
+    }
+    if (g.words.known.length) {
+      if (!s.picks) this.body.append(el('<h3 class="sub">Words of the Crown</h3>'));
+      this.body.append(el(`<p class="hint" style="margin-bottom:6px">You carry ${s.splinters} splinter${s.splinters === 1 ? '' : 's'}. They make a word stronger.</p>`));
+      for (const id of g.words.known) {
+        const w = WORDS[id];
+        const n = g.words.level(id);
+        const c = g.words.cost(id);
+        const row = el(`<div class="row">${img(w.icon, 3)}<div><strong>${w.name} ${'<u class="pip on"></u>'.repeat(n)}${'<u class="pip"></u>'.repeat(3 - n)}</strong><p>${n < 3 ? `Next: ${w.more[n - 1].toLowerCase().replace(/^./, (a) => a.toUpperCase())}` : w.say}</p></div></div>`);
+        if (c) {
+          const b = el(`<button class="btn small ${s.splinters >= c ? 'hot' : ''}">${img('i_shardlet', 1)}${c}</button>`);
+          b.disabled = s.splinters < c;
+          tap(b, () => {
+            if (g.words.deepen(id)) this.draw();
+          });
+          row.append(b);
+        }
         this.body.append(row);
       }
       this.body.append(el('<h3 class="sub">Skills</h3>'));
@@ -435,6 +459,9 @@ export class Sheet {
         <div class="pics">${icon('jump')}${pic('toggle')}${pic('splinter')}</div>
         <p>The blue button jumps; hold it to go higher. Jump at anything and keep pushing, and you climb it: walls, cliffs, trees, roofs. On the way down, hold jump and Toggle glides with you. You can swim, dash once in the air, bounce off tents, and cut on the way down to land on somebody blade first.</p>
         <p>Splinters of the Crown hang in high places. Each one makes your legs a little lighter.</p>
+        <h3>The Words of the Crown</h3>
+        <div class="pics">${pic('pk_rise')}${pic('pk_hold')}${pic('pk_come')}</div>
+        <p>The big fallen pieces of the Crown hum. Listen to one and it teaches you a word. Tap the word button to say it. Once you know two, hold the button, slide to the one you want and let go. Every word costs your breath, which takes a moment to come back. Splinters make words stronger, under Skills.</p>
         <h3>Fighting</h3>
         <div class="pics">${pic('sleeper')}${pic('rust1')}${pic('rustbow')}</div>
         <p>The big button cuts, and turns you to whoever’s closest. Three cuts in a row end with a hard one, which can stop a blow that’s on its way. Red marks on the ground are blows about to land: dodge, and nothing can touch you. Most of them you can jump over, too.</p>
@@ -446,7 +473,7 @@ export class Sheet {
         <p>Tap Sneak and stay out of sight. A bar fills over anyone who’s noticing you. Strike before it’s full and the blow hits more than three times as hard. It’s easier at night, and behind people.</p>
         <h3>Outfits</h3>
         <div class="pics">${pic('plate')}${pic('rust2')}</div>
-        <p>Each outfit changes your whole look. Wear a faction’s colors and its people take you for one of their own, until you hit one or stand too close to somebody clever.</p>
+        <p>Each outfit changes your whole look. Wear a faction’s colors and its people take you for one of their own, until you hit one or stand too close to somebody clever. Some outfits come with a mask, and some places insist on one.</p>
         <h3>Growing</h3>
         <p>Skills grow by being used: cut to get better at cutting, talk to get better at talking. Every third time one grows, you choose a perk.</p>
         <h3>Scavenging</h3>

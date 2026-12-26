@@ -42,6 +42,13 @@ export class Foe extends Actor {
 
   // ------------------------------------------------------------- every frame
   update(dt) {
+    if (this.frozenT > 0 && !this.dead) {
+      this.frozenT -= dt;
+      this.flash = Math.max(0, this.flash - dt * 6);
+      this.hurtT = (this.hurtT || 0) - dt;
+      if (this.frozenT <= 0) this.thaw();
+      return;
+    }
     this.animate(dt);
     if (this.leaping(dt)) {
       this.loop('run', 0.6);
@@ -82,6 +89,35 @@ export class Foe extends Actor {
     else this.routine(dt);
   }
 
+  // the word HOLD
+  freeze(sec) {
+    this.stop();
+    this.arc = null;
+    this.frozenT = Math.max(this.frozenT || 0, sec);
+    this.g.fx.burst('frozen', this.x, this.y + 1.1, this.z + 0.1, { s: 0.42 + this.tall * 0.12, rate: 1.7, em: 0.55, col: [0.8, 0.9, 1, 1] });
+  }
+
+  thaw() {
+    const g = this.g;
+    this.frozenT = 0;
+    g.fx.sparks(this.x, this.y + this.tall * 0.5, this.z, [0.8, 0.94, 1], 14, 4);
+    g.sound.play('shatter', { x: this.x, z: this.z, gap: 0.1 });
+    this.rest = Math.max(this.rest, 0.5);
+    if (this.y > g.footing(this) + 0.3) this.air = true;
+  }
+
+  // the word HUSH: what was I doing?
+  forget() {
+    if (this.dead || this.type.still || this.spawn.trial) return;
+    this.stop();
+    this.mood = 'curious';
+    this.goal = { x: this.x + rand(-2, 2), z: this.z + rand(-2, 2) };
+    this.searchT = 3;
+    this.pauseT = 1.2;
+    this.aware = 0;
+    this.g.fx.word('…?', this.x, this.y + this.tall + 0.3, this.z, 'ask');
+  }
+
   // knocked off something high
   landed(speed, fell) {
     const g = this.g;
@@ -103,7 +139,12 @@ export class Foe extends Actor {
       return;
     }
     const d = dist(this, h);
+    const hush = g.words.quiet > 0 && !this.type.boss;
     if (this.mood === 'fight') {
+      if (hush && d > 2.8 && !this.striking) {
+        this.forget();
+        return;
+      }
       this.lostT = g.sees(this, h) ? 0 : (this.lostT || 0) + dt;
       const far = dist(this, this.home) > (this.type.boss ? 13 : 19) || d > 17;
       if ((this.lostT > 6 || far) && !this.spawn.trial) {
@@ -115,7 +156,7 @@ export class Foe extends Actor {
       return;
     }
     const foe = this.hostile;
-    const trespass = !foe && this.faction === 'order' && g.trespassing();
+    const trespass = !foe && !!this.faction && g.trespassing() === this.faction && !this.asleep;
     if (!foe && !trespass) {
       this.aware = Math.max(0, this.aware - dt * STEALTH.drain);
       return;
@@ -152,6 +193,7 @@ export class Foe extends Actor {
     if (g.disguisedFrom(this)) r *= 0.3;
     if (h.y - this.y > 2.1) r *= 0.5; // hardly anybody looks up
     if (h.legs.swimming) r *= 0.6;
+    if (g.words.quiet > 0) r *= 0.18;
     if (this.mood !== 'calm') r *= 1.25;
     return r;
   }
@@ -166,7 +208,7 @@ export class Foe extends Actor {
 
   // something made a noise. where is the place it came from
   hears(x, z, strength, place) {
-    if (this.dead || this.type.still || this.mood === 'fight') return;
+    if (this.dead || this.type.still || this.mood === 'fight' || this.frozenT > 0) return;
     if (this.asleep) {
       if (strength > 0.9) this.wakeUp();
       return;
@@ -481,6 +523,7 @@ export class Foe extends Actor {
     else if (kind === 'burst') this.sign = g.fx.sign({ ...at, shape: 'ring', reach: 2.4 });
     else if (kind === 'leap') this.sign = g.fx.sign({ ...at, shape: 'line', reach: 3.4, wide: 0.8 });
     else if (kind === 'shoot') this.sign = g.fx.sign({ ...at, shape: 'line', reach: Math.min(8, dist(this, target)), wide: 0.22 });
+    else if (kind === 'stars') this.sign = g.fx.sign({ ...at, shape: 'cone', reach: Math.min(6.5, dist(this, target)) });
     else if (kind === 'wave') this.sign = g.fx.sign({ ...at, shape: 'line', reach: 7, wide: 1.4 });
     else if (kind === 'spit') this.sign = g.fx.sign({ ...at, shape: 'line', reach: Math.min(5.5, dist(this, target)), wide: 0.4, col: [0.3, 0.9, 0.9] });
     else if (kind === 'blink') this.sign = g.fx.sign({ ...at, shape: 'ring', reach: 1.5, x: target.x, z: target.z, follow: target, life: wind + 0.25 });
@@ -513,6 +556,12 @@ export class Foe extends Actor {
     } else if (kind === 'shoot') {
       g.sound.play('archer_shot', snd);
       g.combat.shotFrom(this, target, { dmg: t.dmg, v: 11.5, dx: this.dir.x, dz: this.dir.z, frame: this.faction === 'order' ? 'bolt' : 'arrowshot', col: this.faction === 'order' ? [1, 0.85, 0.4] : [1, 0.9, 0.8] });
+    } else if (kind === 'stars') {
+      g.sound.play('archer_shot', { ...snd, rate: 1.3 });
+      const a = Math.atan2(this.dir.z, this.dir.x);
+      for (const off of [-0.2, 0, 0.2]) {
+        g.combat.shotFrom(this, target, { dmg: t.dmg, v: 10.5, dx: Math.cos(a + off), dz: Math.sin(a + off), frame: 'twinkle', col: [0.45, 1, 0.85], spin: 14 });
+      }
     } else if (kind === 'spit') {
       g.sound.play(`${t.sound}_swing`, snd);
       g.combat.shotFrom(this, target, { dmg: t.dmg, v: 5.6, ball: true, r: 0.26, col: [0.35, 0.95, 0.95], dx: this.dir.x, dz: this.dir.z });
@@ -624,8 +673,15 @@ export class Foe extends Actor {
     }
     this.alpha = this.fade;
     if (this.fade <= 0) return;
+    const ice = this.frozenT > 0 && !this.dead;
+    this.tint = ice ? [0.62, 0.82, 1.15, 1] : null;
     super.draw(R);
     if (this.dead) return;
+    if (ice) {
+      const s = Math.max(this.tall * 0.42, 0.62);
+      R.mist.push(props.iceblock, this.x, this.y - 0.08, this.z + 0.12, { s, col: [1, 1, 1, Math.min(1, this.frozenT * 2)] });
+      return;
+    }
     this.drawEye(R);
   }
 

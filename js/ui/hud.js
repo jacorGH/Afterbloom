@@ -98,6 +98,9 @@ export class Hud {
       $('#btnTonic').classList.toggle('off', !n);
     });
     this.put('sneaking', h.sneaking, (on) => this.sneak(on));
+    const word = g.words.current || '';
+    this.put('word', word, () => g.ui.wheel.show(word));
+    this.put('breath', Math.ceil((g.words.rest / g.words.total) * 40), (n) => $('#btnWord').style.setProperty('--wait', n / 40));
     const st = s.quests[s.track];
     // out of the way while you fight
     const busy = g.place === 'range' || g.fighting || g.trial;
@@ -252,6 +255,7 @@ export class Hud {
       c.fillText(q.text, x, y);
     }
     c.globalAlpha = 1;
+    g.words.ink(c, at);
     if (g.mode === 'play' || g.mode === 'focus') this.bars(c, at);
   }
 
@@ -321,5 +325,6 @@ export function paintUnit(canvas, unit, time, scale) {
   const room = canvas.height - 2 * scale;
   const feet = unit.h * scale < room ? canvas.height : 2 * scale + unit.h * scale;
   const x = canvas.width / 2 + (f.left + (unit.nudge || 0)) * scale;
-  c.drawImage(f.sheet ? images.units : images.props, f.x, f.y, f.w, f.h, x, feet + f.top * scale, f.w * scale, f.h * scale);
+  const y = feet + (f.top - (unit.over || 0)) * scale;
+  c.drawImage(f.sheet ? images.units : images.props, f.x, f.y, f.w, f.h, x, y, f.w * scale, f.h * scale);
 }

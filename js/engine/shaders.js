@@ -323,7 +323,10 @@ void main() {
   if (raw > 0.99999) {
     if (uSkyR.w > 0.0) {
       vec2 s = vec2(uSkyR.x + (v.x - 0.5) * uSkyR.y, 0.735 - (v.y - uSkyR.z) * uSkyR.w);
-      c = texture(uSky, vec2(s.x, clamp(s.y, 0.004, 0.996))).rgb * uSkyTint;
+      // above the painting it carries on, folded over, and thins out into plain air
+      c = texture(uSky, vec2(s.x, clamp(abs(s.y), 0.004, 0.996))).rgb;
+      vec3 up = (texture(uSky, vec2(0.12, 0.05)).rgb + texture(uSky, vec2(0.4, 0.1)).rgb + texture(uSky, vec2(0.66, 0.05)).rgb + texture(uSky, vec2(0.92, 0.1)).rgb) * 0.25;
+      c = mix(c, up, smoothstep(0.02, -0.34, s.y)) * uSkyTint;
       c = mix(c, uMist, smoothstep(0.86, 0.98, s.y)); // below the painting there's only haze
       // stars come out as the sky darkens
       vec2 g = floor(s * vec2(420.0, 190.0));

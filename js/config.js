@@ -1,5 +1,5 @@
 // Version, save names and the numbers worth tuning.
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 export const APP = 'afterbloom';
 export const SAVE_KEY = 'afterbloom.save';
 export const SET_KEY = 'afterbloom.settings';

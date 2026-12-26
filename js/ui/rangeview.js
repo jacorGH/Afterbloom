@@ -11,7 +11,12 @@ const SETS = [
   ['The Bloom', ['hound', 'hound', 'hollow']],
   ['Old Saw', ['oldsaw']],
   ['Captain Vance', ['captain']],
-  ['The Last Warden', ['warden']],
+  ['Roof crew', ['footpad', 'stars', 'footpad']],
+  ['House guards', ['naginata', 'handblade', 'shade']],
+  ['Garden cats', ['cat', 'cat']],
+  ['Doorman and friend', ['oni', 'palaceguard']],
+  ['The Last Warden', ['warden'], 'ended', 'Finish chapter one first'],
+  ['Lord Cinnabar', ['cinnabar'], 'cinnabarDone', 'Finish chapter two first'],
 ];
 
 export class Range {
@@ -19,13 +24,14 @@ export class Range {
     this.g = g;
     this.root = $('#range');
     this.endless = true;
+    this.done = {}; // what your own game has seen
   }
 
   // a separate copy of you, so nothing here touches your game
   begin() {
     const g = this.g;
     const mine = loadState();
-    this.won = !!mine?.flags.ended;
+    this.done = mine?.flags || {};
     const s = freshState();
     s.skills = { blade: 4, pistol: 4, sneak: 4, talk: 1, tinker: 1, legs: 3 };
     s.level = 3;
@@ -33,6 +39,8 @@ export class Range {
     s.inv = { tonic: 9, bomb: 9, lure: 9 };
     s.outfits = Object.keys(OUTFITS);
     s.friends = ['toggle'];
+    s.words = { rise: 1, hold: 1, ...(mine?.words || {}) };
+    s.word = 'rise';
     s.tips = Object.fromEntries(['use', 'ring', 'steal', 'bench', 'outfit', 'perk', 'trespass', 'warden'].map((k) => [k, true]));
     g.state = s;
     g.enter('range', 'start');
@@ -54,7 +62,7 @@ export class Range {
     const bar = el('<div class="rangebar"></div>');
     const pick = el('<button class="btn">Choose foes</button>');
     tap(pick, () => this.open());
-    const focus = el(`<button class="btn ${this.endless ? 'hot' : ''}">Endless Focus</button>`);
+    const focus = el(`<button class="btn ${this.endless ? 'hot' : ''}">Never tire</button>`);
     tap(focus, () => {
       this.endless = !this.endless;
       this.draw();
@@ -83,8 +91,8 @@ export class Range {
     const g = this.g;
     const list = el('<div class="picks"></div>');
     for (const set of SETS) {
-      const locked = set[1][0] === 'warden' && !this.won;
-      const b = el(`<button class="btn">${set[0]}${locked ? '<small>Finish the chapter first</small>' : ''}</button>`);
+      const locked = !!set[2] && !this.done[set[2]];
+      const b = el(`<button class="btn">${set[0]}${locked ? `<small>${set[3]}</small>` : ''}</button>`);
       b.disabled = locked;
       tap(b, () => g.ui.answer(() => this.wave(set)));
       list.append(b);
@@ -103,7 +111,7 @@ export class Range {
       const x = 20 + (i - (n - 1) / 2) * 4.4;
       const f = g.spawn({ type, x, z: 14.5 + rand(-1, 1), camp: 'yard', trial: true, face: i % 2 ? -1 : 1 }, `range:${type}${i}${Math.random()}`);
       if (!f) return;
-      if (type === 'warden') {
+      if (type === 'warden' || type === 'cinnabar') {
         g.trial = true;
         f.begin();
       }
@@ -125,7 +133,10 @@ export class Range {
       if (g.place === 'range' && !g.showroom && !this.root.classList.contains('hidden')) this.draw();
     }
     if (g.place !== 'range' || g.showroom || this.root.classList.contains('hidden')) return;
-    if (this.endless && g.hero && g.mode === 'play' && !g.aim.firing) g.hero.focus = g.hero.maxFocus;
+    if (this.endless && g.hero && g.mode === 'play' && !g.aim.firing) {
+      g.hero.focus = g.hero.maxFocus;
+      g.words.rest = Math.max(0, g.words.rest - dt * 4);
+    }
     if (g.mode === 'play' && this.again > 0) {
       this.again -= dt;
       if (this.again <= 0) this.wave(this.set, true);

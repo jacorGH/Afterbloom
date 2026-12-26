@@ -45,6 +45,13 @@
       rest: () => ui.rest({ name: 'The Last Light' }),
       fallen: () => ui.fallen(),
       'chapter end': () => ui.chapterEnd('hand', () => {}),
+      'end of chapter two': () => ui.stairEnd('open', () => {}),
+      'the front door': () => g.uses.frontDoor({ id: 'palacedoor' }),
+      'the shutters': () => {
+        g.state.words.come = 1;
+        g.state.skills.tinker = 5;
+        g.uses.shutters({ id: 'balcony' });
+      },
       'start again': () => ui.title.fresh(true),
       'how hard': () => ui.title.fresh(false),
       'practice yard': () => ui.range.open(),
@@ -83,7 +90,9 @@
 
   // every line of every talk, with all its answers at once
   async function talks() {
-    const files = ['shelter', 'road', 'court', 'lowlight'];
+    const files = ['shelter', 'road', 'court', 'lowlight', 'stair'];
+    g.state.flags.stairEnd = 'burn'; // the longest of the three
+    g.state.best.lunch = 48.5;
     const people = [];
     for (const f of files) people.push(...Object.values(await import(`${FROM}story/${f}.js`)).filter((t) => t.nodes));
     const t = ui.talk;
@@ -105,7 +114,8 @@
 
   async function pages() {
     const court = await import(`${FROM}story/court.js`);
-    const all = [...Object.values(court.books), ...Object.values(court.terminals), court.notice];
+    const { stairBooks } = await import(`${FROM}story/stair.js`);
+    const all = [...Object.values(court.books), ...Object.values(stairBooks), ...Object.values(court.terminals), court.notice];
     for (const b of all) {
       ui.reader.open(b.title, b.pages, 'book');
       for (const p of b.pages) {

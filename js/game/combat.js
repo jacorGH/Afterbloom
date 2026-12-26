@@ -84,6 +84,15 @@ export class Combat {
         word = 'Unseen!';
       }
       power *= rules.deal;
+      // whoever is frozen can't roll with it, and a hard blow shatters the ice
+      if (f.frozenT > 0) {
+        power *= 1.5;
+        if (o.heavy) {
+          power += 24;
+          word = word || 'Shattered!';
+          f.thaw();
+        }
+      }
     }
     // shields stop blows from the front, unless you get round them or hit hard
     if (f.type.shield && !o.pierce && !o.heavy && !word && !f.striking && f.stunT <= 0) {
@@ -217,6 +226,7 @@ export class Combat {
     if (near < r * 0.8 && Math.abs(g.hero.y - y) < r * 0.8) g.hero.hurt(dmg * (mine ? 0.3 : 0.7) * (1 - (near / r) * 0.6), at, { push: 8 });
     for (const k of g.world.things) {
       if (k.kind === 'keg' && !k.gone && dist(at, k) < r + 0.3) this.keg(k, 0.16);
+      if (k.kind === 'crack' && !k.gone && dist(at, k) < r + 0.6) g.uses.crumble(k);
       // the third way through a locked door
       if (k.kind === 'door' && k.locked && k.lock === 'tinker' && dist(at, k) < r) {
         g.unlock(k.id);
@@ -352,7 +362,10 @@ export class Combat {
         R.cut.push(props.mote, s.x, s.y, s.z + 0.02, { s: 3.4, col: [0.9, 1, 1, 1], em: 1, noShadow: true });
       } else {
         const f = props[s.frame];
-        (s.mine ? R.glow : R.cut).push(f, s.x, s.y, s.z, { s: s.mine ? 1.25 : 1.4, rot, em: 1, noShadow: true });
+        if (s.spin) {
+          R.cut.push(f, s.x, s.y, s.z, { s: 2, rot: s.life * s.spin * 3, em: 1, col: [...s.col, 1], noShadow: true });
+          R.glow.push(props.glow, s.x, s.y, s.z, { s: 0.6, col: [...s.col, 0.5] });
+        } else (s.mine ? R.glow : R.cut).push(f, s.x, s.y, s.z, { s: s.mine ? 1.25 : 1.4, rot, em: 1, noShadow: true });
         if (s.mine) R.glow.push(props.glow, s.x, s.y, s.z, { s: 0.8, col: [...s.col, 0.55] });
       }
     }

@@ -26,6 +26,9 @@ MUSIC = {
     'fight': ('music_battlemap02', 54.5, (48, 82), -17),
     'court': ('music_battlemap_vanar', 55.0, (85, 88), -21),
     'boss': ('music_battlemap_firesofvictory', 26.8, (110, 113), -16),
+    'stair': ('music_mainmenu_songhai', 0.0, (60, 125), -20),
+    'house': ('music_battlemap_songhai', 0.0, (80, 125), -21),
+    'mask': ('music_battlemap_risensun2', 0.0, (80, 125), -16),
 }
 
 # name : (file, longest it may be in seconds, loudness)
@@ -71,6 +74,10 @@ SFX = {
     'ui_close': ('sfx_ui_modalwindow_swoosh_exit', 0.7, -25), 'ui_tab': ('sfx_ui_tab_in', 0.5, -25),
     'ui_error': ('sfx_ui_error', 0.6, -23), 'ui_page': ('sfx_ui_nextpage', 0.7, -23), 'gold': ('sfx_gold_reward_1', 1.0, -20),
     'mana': ('sfx_tile_mana', 1.0, -20),
+    'hand_swing': ('sfx_f2_kaidoassassin_attack_swing', 0.7, -20), 'hand_hit': ('sfx_f2_kaidoassassin_hit', 0.6, -19),
+    'hand_death': ('sfx_f2_kaidoassassin_death', 1.2, -18),
+    'cinnabar_swing': ('sfx_f2general_attack_swing', 0.9, -18), 'cinnabar_hit': ('sfx_f2general_hit_1', 0.6, -18),
+    'cinnabar_death': ('sfx_f2general_death', 2.0, -16),
 }
 
 
@@ -186,8 +193,55 @@ def lay(*parts):
     return out
 
 
+def voice(vowels, dur, base=86, breath=0.12, seed=40):
+    """The Crown speaks: three deep voices, each vowel shaped by the hollow of a mouth."""
+    F = {'a': (730, 1090, 2440), 'o': (460, 800, 2400), 'u': (320, 800, 2240), 'i': (290, 2150, 2900), 'e': (520, 1800, 2500), 'sh': (2600, 3800, 5200)}
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    src = np.zeros(n)
+    for k, (cents, lag) in enumerate(((0, 0), (-9, 0.013), (702, 0.02), (-1200, 0.0))):
+        f = base * 2 ** (cents / 1200) * (1 + 0.004 * np.sin(2 * math.pi * 5.1 * t + k)) * np.interp(t, [0, dur * 0.2, dur], [0.94, 1, 0.97])
+        ph = np.cumsum(f) / SR
+        src += (2 * (ph % 1) - 1) * (0.5 if cents > 0 else 1)
+    src += np.random.RandomState(seed).randn(n) * breath * 4
+    win, hop = 2048, 512
+    w = np.hanning(win)
+    pad = np.concatenate([np.zeros(win), src, np.zeros(win)])
+    acc = np.zeros(len(pad))
+    freq = np.fft.rfftfreq(win, 1 / SR)
+    for s in range(0, len(pad) - win, hop):
+        pos = max(0, min(0.9999, (s - win / 2) / n)) * (len(vowels) - 1) if len(vowels) > 1 else 0
+        i = int(pos)
+        a, b = F[vowels[i]], F[vowels[min(i + 1, len(vowels) - 1)]]
+        gain = np.zeros(len(freq)) + 0.02
+        for j, amp in enumerate((1, 0.62, 0.3)):
+            c = a[j] + (b[j] - a[j]) * (pos - i)
+            bw = 90 + c * 0.07
+            gain += amp / (1 + ((freq - c) / bw) ** 2)
+        acc[s:s + win] += np.fft.irfft(np.fft.rfft(pad[s:s + win] * w) * gain, win) * w
+    out = acc[win:win + n]
+    out *= np.minimum(1, t / 0.03) * np.minimum(1, (dur - t) / (dur * 0.45))
+    out /= np.abs(out).max() + 1e-9
+    # a big empty room around it
+    wet = np.zeros(n + int(0.9 * SR))
+    wet[:n] = out
+    rnd = np.random.RandomState(7)
+    for _ in range(26):
+        d = int(rnd.uniform(0.03, 0.8) * SR)
+        g = 0.34 * math.exp(-d / SR * 3.4) * rnd.choice([-1, 1])
+        wet[d:d + n] += out[:len(wet) - d][:n] * g if d + n <= len(wet) else np.pad(out[:len(wet) - d], (0, 0)) * g
+    return wet
+
+
 def made():
     return {
+        'word_rise': (lay((0, voice(['a', 'i', 'i'], 0.95, 92), 1), (0, noise(0.9, 300, 2600, 0.4, 0.2, 31), 0.4)), -14),
+        'word_hold': (lay((0, voice(['o', 'o', 'u'], 1.1, 74), 1), (0.1, tone([1900, 2600, 2100], 0.9, 'sine', 0.05, 0.4), 0.14), (0.16, noise(0.5, 3000, 9000, 0.12, 0.01, 32), 0.25)), -14),
+        'word_come': (lay((0, voice(['u', 'a', 'u'], 0.75, 98), 1), (0, tone([900, 240], 0.4, 'saw', 0.02, 0.2), 0.12)), -15),
+        'word_hush': (lay((0, voice(['a', 'sh', 'sh'], 1.2, 82, 0.5), 0.8), (0.12, noise(1.1, 1800, 7000, 0.5, 0.2, 33), 0.5)), -19),
+        'word_break': (lay((0, voice(['e', 'a', 'e'], 0.8, 66), 1), (0, noise(0.7, 50, 900, 0.16, 0.002, 34), 1), (0, tone([110, 34], 0.7, 'sine', 0.002, 0.2), 0.9)), -13),
+        'shatter': (lay(*[(i * 0.021, tone(2100 + (i * 733 % 2900), 0.2, 'tri', 0.001, 0.035), 0.5) for i in range(9)], (0, noise(0.3, 2500, 9000, 0.05, 0.001, 35), 0.9)), -19),
         'shot': (lay((0, noise(0.22, 300, 7000, 0.035), 1), (0, tone([1900, 420, 160], 0.24, 'tri', 0.001, 0.06), 0.9),
                      (0.01, tone([3200, 900], 0.12, 'sine', 0.001, 0.03), 0.4)), -16),
         'shotheavy': (lay((0, noise(0.4, 90, 4200, 0.07), 1), (0, tone([900, 160, 60], 0.45, 'tri', 0.001, 0.12), 1.1)), -14),

@@ -32,6 +32,8 @@ export function freshState() {
     z: null,
     y: null, // how high you were standing. a roof is a fine place to save
     best: {}, // your quickest ring runs
+    words: {}, // the Words of the Crown you know, and how strong each is
+    word: null, // the one on the button
     splinters: 0, // slivers of the Crown you've picked up
     safe: { place: 'shelter', at: 'start' },
     clock: 0.06, // 0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight

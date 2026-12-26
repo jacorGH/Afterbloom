@@ -23,6 +23,14 @@ export const ITEMS = {
   sawtooth: { name: 'Old Saw’s tooth', icon: 'charm', kind: 'key', say: 'A tooth from the blade that ran the Rustjacks. Proof he’s finished.' },
   cell: { name: 'Power cell', icon: 'cell', kind: 'key', say: 'Humming. Something out there is hungry for this.' },
   core: { name: 'Brightstone core', icon: 'corepic', kind: 'key', say: 'Warm as a loaf of bread. It could light a town for a hundred years.' },
+  kettle: { name: 'Copper kettle', icon: 'drum', kind: 'key', say: 'Pawned in the winter. It has a dent the shape of an argument.' },
+  comb: { name: 'Bone comb', icon: 'charm', kind: 'key', say: 'Eleven teeth. There was a twelfth.' },
+  leg: { name: 'Wooden leg', icon: 'plate', kind: 'key', say: 'Left foot. Good shoe.' },
+  invite: { name: 'Invitation', icon: 'invite', kind: 'key', say: '“Lord Cinnabar receives. Bring a mask. Bring nothing sharp.”' },
+  housekey: { name: 'Strongroom key', icon: 'key', kind: 'key', say: 'For the strongroom in the High House. It has tooth marks.' },
+  hazelamp: { name: 'Haze lantern', icon: 'hazelamp', kind: 'key', say: 'It was lit when it arrived, and it hasn’t gone out. The haze leans away from it.' },
+  noodles: { name: 'Lantern noodles', icon: 'noodles', kind: 'use', value: 12, say: 'Hot. You mend twice as fast for a while, and you run like somebody’s after the bowl.' },
+  ledger: { name: 'The Ledger of Names', icon: 'ledger', kind: 'key', say: 'Four thousand names, and what each of them owes. Most of them owe for the ink.' },
   meat: { name: 'Crab leg', icon: 'meat', kind: 'key', value: 10, say: 'As long as your arm.' },
   'book-tinker': { name: 'Handy Joinery, vol. 2', icon: 'book', kind: 'key', say: 'You read it cover to cover. Tinker went up.' },
 };
@@ -46,9 +54,14 @@ export const OUTFITS = {
     cuts: [[1, 6, 3], [1, 6, 3], [1, 6, 3]], shot: [0, 5, 2],
   },
   silks: {
-    name: 'Lacquer silks', unit: 'silks', icon: 'mask', armor: 0.08, sneak: 0.6, speed: 1.08, scale: 1, faction: 'hand',
+    name: 'Lacquer silks', unit: 'silks', mask: true, icon: 'mask', armor: 0.08, sneak: 0.6, speed: 1.08, scale: 1, faction: 'hand',
     say: 'Made for people who are never there. Guards see you late, if at all.',
     cuts: [[0, 5, 1], [10, 14, 11], [22, 29, 23]], shot: [22, 27, 23],
+  },
+  kiri: {
+    name: 'White mask', unit: 'kiri', icon: 'whitemask', armor: 0.12, sneak: 0.9, speed: 1.06, scale: 1, mask: true,
+    say: 'Ochre’s best work. On Mask Night nobody asks who’s under it, and both swords come as part of the costume.',
+    cuts: [[3, 7, 5], [8, 12, 10], [3, 7, 5]], shot: [5, 10, 6],
   },
 };
 
@@ -86,6 +99,37 @@ export const PERKS = {
   pack: { name: 'Good Company', icon: 'pk_pack', skill: 'any', say: 'Toggle and your other friends hit half again as hard.' },
 };
 
+// ------------------------------------------------------------- the Words of the Crown
+// rest: seconds of breath each strength costs. col: the light they're written in
+export const WORDS = {
+  rise: {
+    name: 'Rise', icon: 'pk_rise', rest: [7, 6, 5], col: [0.55, 1, 0.9],
+    say: 'You go straight up, higher than a house. So does anyone standing next to you.',
+    more: ['Higher still, and the air stays warm behind you for a while.', 'Everyone near you goes up as well, and comes down hard.'],
+  },
+  hold: {
+    name: 'Hold', icon: 'pk_hold', rest: [16, 14, 12], col: [0.6, 0.85, 1],
+    say: 'Everything around you stops: people, arrows, even deep water, which turns to ice ahead of you.',
+    more: ['Longer, and further.', 'Longer and further again.'],
+  },
+  come: {
+    name: 'Come', icon: 'pk_come', rest: [6, 5, 4], col: [1, 0.72, 0.42],
+    say: 'What’s light flies to you. What’s heavy, you fly to: a brute, a lamp post, a lantern on a string.',
+    more: ['It reaches further, and your breath comes back sooner.', 'Further again, and hardly any wait between lanterns.'],
+  },
+  hush: {
+    name: 'Hush', icon: 'pk_hush', rest: [22, 19, 16], col: [0.72, 0.6, 1],
+    say: 'Silence. Nobody hears you, hardly anybody sees you, and whoever was after you forgets why.',
+    more: ['It lasts half as long again.', 'It lasts twice as long.'],
+  },
+  break: {
+    name: 'Break', icon: 'pk_break', rest: [14, 12, 10], col: [1, 0.55, 0.42],
+    say: 'What’s in front of you comes apart: shields, locks, cracked walls, people.',
+    more: ['Harder and further.', 'Harder and further again.'],
+  },
+};
+export const WORD_COST = [0, 6, 10]; // splinters for the second and third strength
+
 // ------------------------------------------------------------- the workbench
 export const RECIPES = [
   { id: 'pistol', name: 'Spell-pistol', icon: 'pistol', needs: { spring: 1, coil: 1, glass: 1 }, once: true, tinker: 0, say: 'It shoots light. Better than it shoots nothing.' },
@@ -105,7 +149,10 @@ export const SHOPS = {
   barley: { name: 'The Last Light', sells: ['tonic', 'meat'] },
   quarter: { name: 'Quartermain Goods', sells: ['tonic', 'bomb', 'lure', 'plate', 'cloth', 'glass'] },
   sorrel: { name: 'Sorrel’s pack', sells: ['tonic', 'lure', 'powder', 'glass'] },
-  inkwell: { name: 'The Red Tent', sells: ['outfit:silks', 'lure', 'bomb', 'tonic', 'coil'] },
+  inkwell: { name: 'Inkwell’s wares', sells: ['outfit:silks', 'lure', 'bomb', 'tonic', 'coil'] },
+  ladle: { name: 'Ladle’s Noodles', sells: ['noodles', 'tonic'] },
+  pledge: { name: 'Pledge & Pledge', sells: ['bomb', 'lure', 'spring', 'coil', 'plate', 'powder'] },
+  soboro: { name: 'The Patient Kettle', sells: ['tonic', 'noodles', 'glass'] },
 };
 export const OUTFIT_PRICE = 120;
 
@@ -126,6 +173,15 @@ export const LOOT = {
   shard: [['glass', 2, 3], ['coil', 2, 3], ['chips', 8, 14]],
   crater: [['coil', 3, 3], ['glass', 3, 3], ['chips', 26, 26], ['bomb', 1, 1], ['tonic', 1, 1]],
   marsh: [['chips', 34, 34], ['tonic', 2, 2], ['powder', 2, 2]],
+  pawn: [['chips', 40, 40], ['coil', 2, 2], ['glass', 2, 2]],
+  darkhouse: [['tonic', 2, 2], ['chips', 20, 20], ['cloth', 3, 3]],
+  counting: [['invite', 1, 1], ['chips', 60, 60], ['coil', 2, 2]],
+  coats: [['chips', 14, 22], ['cloth', 2, 2], ['tonic', 1, 1]],
+  house1: [['chips', 18, 30], ['coil', 1, 2], ['tonic', 0, 1], ['bomb', 0, 1]],
+  house2: [['chips', 26, 26], ['tonic', 2, 2], ['powder', 2, 2]],
+  vault2: [['chips', 90, 90], ['coil', 3, 3], ['glass', 3, 3]],
+  larder: [['noodles', 2, 2], ['meat', 1, 1]],
+  stairchest: [['chips', 24, 34], ['tonic', 1, 1], ['coil', 1, 2], ['bomb', 1, 1, 0.6]],
   cliff: [['chips', 45, 45], ['coil', 2, 2], ['glass', 2, 2], ['tonic', 2, 2]],
   islet: [['chips', 28, 28], ['powder', 2, 2], ['bomb', 2, 2]],
   arch: [['chips', 20, 20], ['cloth', 2, 2], ['lure', 2, 2]],
@@ -144,6 +200,7 @@ export const LOOT = {
   ante: [['tonic', 2, 2], ['bomb', 2, 2]],
   // dropped by the fallen
   d_rust: [['chips', 3, 9], ['plate', 0, 1], ['cloth', 0, 1, 0.5], ['tonic', 1, 1, 0.16], ['powder', 1, 1, 0.2]],
+  d_hand: [['chips', 6, 13], ['cloth', 0, 1], ['tonic', 1, 1, 0.24], ['lure', 1, 1, 0.12]],
   d_order: [['chips', 5, 11], ['cloth', 0, 1], ['tonic', 1, 1, 0.22]],
   d_beast: [['cloth', 0, 1, 0.4], ['glass', 0, 1, 0.4]],
   d_mite: [['glass', 1, 1, 0.45], ['coil', 1, 1, 0.3]],
@@ -227,6 +284,42 @@ export const FOES = {
   cutter: {
     name: 'Court cutter', unit: 'cutter', hp: 95, dmg: 18, speed: 3.4, r: 0.36, reach: 5, wind: 0.6, rest: 1.6, sight: 1, sound: 'cutter',
     loot: 'd_machine', kind: 'machine', scale: 1.2, moves: [['blink', 0, 24, 33]],
+  },
+  footpad: {
+    name: 'Roof crew', unit: 'footpad', hp: 62, dmg: 15, speed: 3.9, r: 0.32, reach: 1.7, wind: 0.5, rest: 1, sight: 1, sound: 'hand',
+    loot: 'd_hand', kind: 'person', scale: 1.5, faction: 'crew', moves: [['cut', 3, 7, 9]], leaps: true,
+  },
+  handblade: {
+    name: 'Hand blade', unit: 'handblade', hp: 88, dmg: 18, speed: 4.3, r: 0.34, reach: 1.8, wind: 0.5, rest: 0.95, sight: 1.05, sound: 'hand',
+    loot: 'd_hand', kind: 'person', scale: 1.1, faction: 'hand', moves: [['cut', 0, 5, 6], ['cut', 0, 5, 6], ['blink', 7, 12, 21]], leaps: true,
+  },
+  stars: {
+    name: 'Star-thrower', unit: 'stars', hp: 58, dmg: 14, speed: 3.6, r: 0.32, reach: 9, wind: 0.75, rest: 1.35, sight: 1.15, sound: 'hand',
+    loot: 'd_hand', kind: 'person', scale: 1.1, faction: 'hand', moves: [['stars', 1, 8, 13]], keep: 5, leaps: true,
+  },
+  naginata: {
+    name: 'House guard', unit: 'naginata', hp: 130, dmg: 21, speed: 3.2, r: 0.36, reach: 2.3, wind: 0.7, rest: 1.2, sight: 1, sound: 'order',
+    loot: 'd_hand', kind: 'person', scale: 1.14, faction: 'hand', moves: [['cut', 0, 3, 5], ['cut', 0, 3, 5], ['wave', 11, 15, 21]], heavy: true,
+  },
+  palaceguard: {
+    name: 'Lacquer guard', unit: 'palaceguard', hp: 190, dmg: 24, speed: 2.8, r: 0.42, reach: 1.9, wind: 0.85, rest: 1.35, sight: 0.9, sound: 'golem',
+    loot: 'd_machine', kind: 'machine', scale: 1.2, faction: 'hand', moves: [['cut', 0, 5, 9], ['cut', 0, 5, 9], ['burst', 14, 20, 27]], heavy: true, shield: true,
+  },
+  oni: {
+    name: 'Doorman', unit: 'oni', hp: 300, dmg: 30, speed: 2.7, r: 0.6, reach: 2.2, wind: 0.95, rest: 1.5, sight: 0.8, sound: 'saw', hurtSound: 'rust',
+    loot: 'd_hand', kind: 'person', scale: 1.3, faction: 'hand', moves: [['burst', 0, 4, 7], ['cut', 0, 4, 7]], heavy: true,
+  },
+  shade: {
+    name: 'Shade', unit: 'shade', hp: 82, dmg: 19, speed: 4, r: 0.34, reach: 5.4, wind: 0.6, rest: 1.4, sight: 1.1, sound: 'hollow',
+    loot: 'd_hand', kind: 'person', scale: 1.2, faction: 'hand', moves: [['blink', 2, 8, 13]], leaps: true,
+  },
+  cat: {
+    name: 'Garden cat', unit: 'cat', hp: 70, dmg: 17, speed: 5, r: 0.4, reach: 2.2, wind: 0.5, rest: 1.15, sight: 0.95, sound: 'beast',
+    loot: null, kind: 'beast', scale: 1.25, faction: 'hand', moves: [['leap', 4, 9, 14]], leaps: true,
+  },
+  cinnabar: {
+    name: 'Lord Cinnabar', unit: 'cinnabar', hp: 2500, dmg: 33, speed: 5.2, r: 0.5, reach: 2.6, wind: 0.7, rest: 1, sight: 9, sound: 'cinnabar',
+    loot: null, kind: 'person', scale: 1.24, boss: true, heavy: true, leaps: true, faction: 'hand', moves: [['cut', 0, 7, 17]],
   },
   warden: {
     name: 'The Last Warden', unit: 'warden', hp: 1200, dmg: 33, speed: 2.1, r: 1, reach: 3, wind: 0.95, rest: 1.25, sight: 2, sound: 'warden',

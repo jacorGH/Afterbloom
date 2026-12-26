@@ -7,7 +7,7 @@ const HEADS = [
   'Do you MIND?', 'My hat! …I had a hat.', 'There are stairs. We built stairs.', 'Off. Get off.',
   'Is this a sleeper thing?', 'I was using that head.', 'Everybody saw that. Everybody.', 'Oh, very nice. Very grown up.',
 ];
-const SIZES = { kid: 1.15, folk2: 1.15, folk3: 1.25, folk4: 1.3, sunpriest: 1.15, captain: 1.12, toggle: 1, wolf: 1 };
+const SIZES = { kid: 1.15, folk2: 1.15, folk3: 1.25, folk4: 1.3, sunpriest: 1.15, captain: 1.12, toggle: 1, wolf: 1, pledge: 1.4, pip: 1.25, guest3: 1.2, koi: 1.2 };
 
 export class Person extends Actor {
   constructor(g, thing) {
@@ -93,6 +93,7 @@ export const FRIENDS = {
   toggle: { name: 'Toggle', unit: 'toggle', hp: 70, dmg: 15, speed: 5.4, every: 4.6, reach: 7.5, kind: 'beam', cut: [27, 31, 41], scale: 0.92, follow: 1.5 },
   bramble: { name: 'Bramble', unit: 'wolf', hp: 90, dmg: 16, speed: 6.2, every: 2.4, reach: 1.9, kind: 'bite', cut: [12, 16, 24], scale: 0.95, follow: 2.3 },
   helm: { name: 'Helm', unit: 'helm', hp: 150, dmg: 22, speed: 4.6, every: 2.6, reach: 1.7, kind: 'bite', cut: [0, 6, 10], scale: 1.15, follow: 2.7 },
+  wing: { name: 'Wing', unit: 'wing', hp: 110, dmg: 13, speed: 6.6, every: 2.4, reach: 7, kind: 'beam', cut: [3, 6, 12], scale: 0.95, follow: 2.2, hover: 1.5, col: [0.6, 1, 0.3] },
 };
 
 export class Friend extends Actor {
@@ -128,6 +129,7 @@ export class Friend extends Actor {
 
   update(dt) {
     this.animate(dt);
+    if (this.def.hover) this.lift = this.down ? 0 : this.def.hover + Math.sin(this.g.time * 2.3) * 0.14;
     if (this.leaping(dt)) {
       this.loop('run', 0.7);
       return;
@@ -135,6 +137,13 @@ export class Friend extends Actor {
     this.slide(dt);
     this.fall(dt);
     const g = this.g;
+    if (this.id === 'wing' && g.hero.legs.lifted > 0) {
+      // two flaps, and then you're on your own
+      g.hero.legs.lifted -= dt;
+      Object.assign(this, { x: g.hero.x, z: g.hero.z, y: g.hero.y, vy: 0, air: true, arc: null, striking: false, clip: null });
+      this.loop('run', 2.4);
+      return;
+    }
     if (this.id === 'toggle') {
       // up there, holding on to you
       this.carrying = g.hero.legs.gliding;
@@ -212,7 +221,7 @@ export class Friend extends Actor {
           if (d.kind === 'beam') {
             g.combat.shots.push({
               x: this.x + this.face * 0.6, y: this.y + 0.9, z: this.z, v: 13, life: 0.8, r: 0.3, mine: true, ball: true, kind: 'shot',
-              col: [0.4, 0.9, 1], seen: new Set(), from: this, dmg: power, ...aim(this, foe),
+              col: d.col || [0.4, 0.9, 1], seen: new Set(), from: this, dmg: power, ...aim(this, foe),
             });
             g.sound.play('zap', { x: this.x, z: this.z, vol: 0.5, rate: 1.4 });
           } else {

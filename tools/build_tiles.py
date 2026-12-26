@@ -846,6 +846,102 @@ def glowred():
     return p
 
 
+# ------------------------------------------------------------------ the Lantern Stair
+LACQ = ['#4a0f2a', '#6e1730', '#962338', '#bd3440', '#de5449', '#f58a62']
+
+
+@tile
+def cracked():
+    """A wall that's waiting for an excuse: loose stones, and dark between them."""
+    r = rnd_for('cracked')
+    p = Pic(N, N, '#171029')
+    for (x, y, w, h) in [(1, 1, 15, 12), (19, 0, 13, 10), (35, 2, 12, 13), (0, 16, 11, 13), (14, 14, 17, 11), (34, 18, 13, 11),
+                         (2, 32, 14, 14), (19, 28, 12, 9), (18, 40, 15, 7), (35, 32, 12, 14)]:
+        p.bevel(x, y, w, h, pick(SLATE[1:5], r.random()), 1.25, 0.6)
+    p.speckle(r, 380, 0.84, 1.12)
+    cracks(p, r, 9, 0.5)
+    for (x, y) in [(17, 13), (18, 14), (32, 12), (33, 15), (12, 30), (17, 27), (33, 30), (17, 38), (34, 47), (16, 46), (32, 17), (13, 15)]:
+        p.glow(x, y, 3, 3, '#ff9a5a', 0.75)
+    return p
+
+
+@tile
+def lacquer():
+    """Red panels between dark posts, gold at the joints."""
+    r = rnd_for('lacquer')
+    p = Pic(N, N, LACQ[2])
+    for x in range(N):
+        for y in range(N):
+            p.set(x, y, pick(LACQ[1:4], 0.45 + 0.2 * math.sin(x * 0.9 + math.sin(y * 0.13) * 2) + r.uniform(-0.1, 0.1)))
+    for x in (0, 24):
+        p.bevel(x, 0, 6, 48, '#2a1638', 1.3, 0.55)
+    p.bevel(0, 0, 48, 6, '#2a1638', 1.3, 0.55)
+    p.bevel(0, 40, 48, 8, '#2a1638', 1.3, 0.55)
+    p.rect(0, 6, 48, 1, '#d9a24a')
+    p.rect(0, 39, 48, 1, '#d9a24a')
+    for x in (1, 25):
+        for y in (2, 43):
+            p.rect(x, y, 4, 2, '#ffd27a')
+    grime(p, r, 10, 0.88)
+    return p
+
+
+@tile
+def lacquerwin():
+    """The same wall with a lit paper window."""
+    p = lacquer()
+    for x0 in (8, 32):
+        for y in range(11, 34):
+            for x in range(x0, x0 + 14):
+                k = math.hypot((x - x0 - 7) / 10, (y - 22) / 15)
+                p.glow(x, y, 1, 1, mix('#fff0b4', '#ff9d4a', min(1, k)), 0.95)
+        for y in (11, 18, 26, 33):
+            p.rect(x0, y, 14, 1, '#3a1730')
+        for x in (x0, x0 + 4, x0 + 9, x0 + 13):
+            p.rect(x, 11, 1, 23, '#3a1730')
+    return p
+
+
+@tile
+def redroof():
+    r = rnd_for('redroof')
+    p = Pic(N, N, '#123c4c')
+    cols = ['#1b6a72', '#23808a', '#1c5a6c', '#2f97a0']
+    for j in range(6):
+        for i in range(-1, 9):
+            x, y = i * 6 + (3 if j % 2 else 0), j * 8
+            c = r.choice(cols)
+            p.rect(x, y, 5, 7, c)
+            p.rect(x + 1, y, 2, 7, shade(c, 1.22))
+            p.rect(x, y + 6, 5, 2, shade(c, 0.6))
+            p.set(x + 2, y + 5, '#8be0d8')
+    p.speckle(r, 160, 0.84, 1.14)
+    return p
+
+
+@tile
+def goldtrim():
+    r = rnd_for('goldtrim')
+    p = field('goldtrim', ['#8d5f2a', '#b98236', '#e0a94a', '#ffd27a'], (16, 8, 3), 0.9)
+    p.speckle(r, 160, 0.86, 1.1)
+    return p
+
+
+@tile
+def stairstone():
+    r = rnd_for('stairstone')
+    p = Pic(N, N, '#4a4560')
+    p.wrap = True
+    for j in range(3):
+        off = 8 if j % 2 else 0
+        for i in range(-1, 3):
+            c = mix('#8b8499', '#b3a8b4', r.random())
+            p.bevel(i * 24 + off, j * 16, 23, 15, c, 1.2, 0.68)
+    p.speckle(r, 320, 0.86, 1.12)
+    cracks(p, r, 4, 0.7)
+    return p
+
+
 # ------------------------------------------------------------------ furniture fronts (one tile = one face)
 @tile
 def crate():

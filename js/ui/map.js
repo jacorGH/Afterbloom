@@ -123,8 +123,9 @@ export class MapView {
       else b.style.pointerEvents = 'none';
       box.append(b);
     };
-    if (w.outdoors && g.place === 'reach') {
+    if (w.outdoors) {
       for (const q of PLACES) {
+        if ((q.in || 'reach') !== g.place) continue;
         if (!g.state.found[q.id] && !(q.rest && g.state.found[`rest_${q.rest}`])) continue;
         const go = q.rest && g.state.found[`rest_${q.rest}`];
         pin(q.x, q.z, go ? 'fire' : 'pin', q.name, go ? 'goto' : '', go ? () => this.goTo(q) : null);
@@ -146,10 +147,10 @@ export class MapView {
     }
     const t = this.w.things.find((o) => (o.kind === 'rest' || o.kind === 'bed') && o.id === q.rest);
     if (!t) return;
-    g.ui.confirm(q.name, 'Walk there? It takes a few hours.', 'Go', () => {
+    g.ui.confirm(q.name, g.place === 'stair' ? 'Walk there, by the back ways?' : 'Walk there? It takes a few hours.', 'Go', () => {
       g.ui.sheet.close();
       g.state.clock = (g.state.clock + 0.08) % 1;
-      g.travel('reach', { x: t.x, z: t.z + 1.4 });
+      g.travel(g.place, { x: t.x, z: t.z + 1.4 });
     });
   }
 }

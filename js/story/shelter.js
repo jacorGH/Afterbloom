@@ -102,5 +102,10 @@ export const barks = {
   rust: 'Rustjacks. They would take me apart to see if there is a smaller me inside. There is not. I checked.',
   arch: 'Something is crying under that arch.',
   draft: 'Warm air! The broken pieces still push it up. If we jump in and I hold on to you, it will push us up as well.',
+  stairfoot: 'Lanterns! All the way up! I have started counting. I may have to start again.',
+  market: 'Everybody here has a mask on. I have checked mine. I do not have one. I have this.',
+  steps: 'The roofs are very close together. I believe somebody planned that.',
+  gardens: 'We are not supposed to be here. I can tell, because it is so tidy.',
+  party: 'It is a party! I am told you stand near the food.',
   court: 'A courthouse! Your courthouse, I think. How nostalgic.',
 };

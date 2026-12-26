@@ -4,9 +4,10 @@ const KEYS = {
   Space: 'jump', KeyJ: 'attack',
   KeyK: 'shoot', KeyL: 'dodge', ShiftLeft: 'dodge',
   KeyF: 'focus', KeyE: 'use', KeyC: 'sneak', KeyH: 'tonic',
+  KeyR: 'word', Digit1: 'word1', Digit2: 'word2', Digit3: 'word3', Digit4: 'word4', Digit5: 'word5',
   Tab: 'ring', KeyQ: 'ring', Escape: 'menu', KeyM: 'map',
 };
-const PAD = { 0: 'jump', 1: 'dodge', 2: 'attack', 3: 'use', 4: 'tonic', 5: 'focus', 7: 'shoot', 10: 'sneak', 8: 'ring', 9: 'menu' };
+const PAD = { 0: 'jump', 1: 'dodge', 2: 'attack', 3: 'use', 4: 'word', 5: 'focus', 12: 'tonic', 13: 'sneak', 7: 'shoot', 10: 'sneak', 8: 'ring', 9: 'menu' };
 const HOLD = 0.2; // a press still counts this long after the tap, in seconds
 
 export class Input {
@@ -55,6 +56,7 @@ export class Input {
 
   button(el) {
     const name = el.dataset.btn;
+    if (name === 'word') return; // js/ui/wheel.js looks after that one
     if (name === 'ring') {
       // opens a panel, so it waits for the finger to lift. otherwise the same
       // tap would land on the panel and close it again

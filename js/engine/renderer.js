@@ -209,6 +209,7 @@ export class Renderer {
     this.propTex = textureFromImage(gl, images.props);
     this.unitTex = textureFromImage(gl, images.units);
     this.skyTex = textureFromImage(gl, images.sky, true);
+    this.skyName = 'tower';
   }
 
   setWorld(w) {
@@ -223,6 +224,19 @@ export class Renderer {
     this.still.clear();
     w.drawStill(this.still);
     this.still.upload();
+  }
+
+  // another painting behind the world. the old one stays up until the new one is here
+  setSky(name) {
+    if (this.skyName === name) return;
+    this.skyName = name;
+    const im = new Image();
+    im.onload = () => {
+      if (this.skyName !== name) return;
+      this.gl.deleteTexture(this.skyTex);
+      this.skyTex = textureFromImage(this.gl, im, true);
+    };
+    im.src = `./assets/scenes/${name}.webp`;
   }
 
   setMoving(mesh) {

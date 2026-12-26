@@ -36,6 +36,7 @@ export class World {
     this.decor = [];
     this.round = []; // round obstacles { x, z, r, tall, h }
     this.decks = []; // roofs and platforms you can stand on, and walk under
+    this.hooks = []; // what the word COME can catch hold of { x, y, z, hang }
     this.drafts = []; // warm air that lifts a glider { x, z, r, top }
     this.lamps = [];
     this.sources = []; // fire, steam, sparks
@@ -46,6 +47,7 @@ export class World {
     this.zones = [];
     this.barks = []; // spots where Toggle has something to say
     this.rooms = []; // roofed spaces that open up when you step in
+    this.veils = []; // gates and walls that fade while they're between you and the camera
     this.moving = []; // meshes that change: doors, lids, switches
     this.rnd = rng(def.seed || 7);
     this.cliffTile = tiles[def.cliff || 'cliff'];
@@ -155,7 +157,7 @@ export class World {
   deckAt(d, x, z) {
     const dx = Math.abs(x - d.x) / (d.w / 2);
     const dz = Math.abs(z - d.z) / (d.d / 2);
-    if (dx > 1 || dz > 1) return null;
+    if (dx > 1 || dz > 1 || (d.round && dx * dx + dz * dz > 1)) return null;
     if (d.ridge === 'x') return d.y + d.rise * (1 - dz);
     if (d.ridge === 'z') return d.y + d.rise * (1 - dx);
     if (d.ridge === 'south') return d.y + d.rise * (0.5 - (z - d.z) / d.d);
@@ -210,6 +212,14 @@ export class World {
     return best;
   }
 
+  // a stretch of ground from which something tall would be in the way.
+  // give the number it returns to mesh.kind, and that thing fades while you're there
+  veil(x, z, w, d, top) {
+    const id = 1000 + this.veils.length;
+    this.veils.push({ id, x, z, w, d, top });
+    return id;
+  }
+
   // under a roof with walls around it
   indoorsAt(x, z, y) {
     return !!this.roomAt(x, z) && this.lid(x, z, y) < Infinity;
@@ -233,6 +243,11 @@ export class World {
         this.deckBins.get(k).push(d);
       }
     }
+  }
+
+  dropDeck(d) {
+    this.decks = this.decks.filter((k) => k !== d);
+    for (const [k, list] of this.deckBins) if (list.includes(d)) this.deckBins.set(k, list.filter((q) => q !== d));
   }
 
   bin(o) {

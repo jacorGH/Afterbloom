@@ -67,11 +67,11 @@ export class Slides {
   }
 
   // stepping out under the sky for the first time
-  reveal(done) {
+  reveal(done, o = {}) {
     const g = this.g;
     g.sound.music('intro');
     g.sound.play('reveal');
-    this.root.innerHTML = `<div class="slide" style="background-image:url(./assets/scenes/tower.webp)"></div><div class="bigname">Afterbloom</div><div class="tapon">Chapter One</div>`;
+    this.root.innerHTML = `<div class="slide" style="background-image:url(./assets/scenes/${o.art || 'tower'}.webp)"></div><div class="bigname">${o.big || 'Afterbloom'}</div><div class="tapon">${o.small || 'Chapter One'}</div>`;
     this.root.classList.remove('hidden');
     const d = $('.slide', this.root);
     d.animate([{ backgroundPosition: '20% 50%', transform: 'scale(1.25)' }, { backgroundPosition: '72% 50%', transform: 'scale(1.02)' }], { duration: 9000, fill: 'forwards', easing: 'ease-in-out' });

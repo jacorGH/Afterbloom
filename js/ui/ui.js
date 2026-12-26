@@ -11,10 +11,11 @@ import { FocusView } from './focusview.js';
 import { Slides } from './slides.js';
 import { Title } from './title.js';
 import { Range } from './rangeview.js';
+import { Wheel } from './wheel.js';
 import { Sky } from '../game/sky.js';
 
 const FACES = { Toggle: 'toggle', 'The Warden': 'warden' };
-const TIP_ICONS = { stick: 'stick', use: 'hand', attack: 'sword', dodge: 'dodge', shoot: 'pistol', focus: 'focus', sneak: 'sneak', tonic: 'tonic', ring: 'ring' };
+const TIP_ICONS = { jump: 'jump', word: 'ring', stick: 'stick', use: 'hand', attack: 'sword', dodge: 'dodge', shoot: 'pistol', focus: 'focus', sneak: 'sneak', tonic: 'tonic', ring: 'ring' };
 
 export class UI {
   constructor(g) {
@@ -22,11 +23,14 @@ export class UI {
     // these two stand off-center in their pictures: move their portraits over
     units.captain.nudge = 9;
     units.sleeper.nudge = -13;
+    // and these have things floating over their heads
+    for (const [k, over] of [['ochre', 19], ['seven', 30], ['cinnabar', 14], ['cinnabar2', 19], ['juggler', 14]]) units[k].over = over;
     this.stack = $('#stack'); // speech, tips and quests, one at a time
     this.loot = $('#loot'); // small notices at the side
     this.fades = []; // notices on their way out: { node, t }
     this.notes = [];
     this.map = new MapView(g);
+    this.wheel = new Wheel(g);
     this.hud = new Hud(g);
     this.talk = new Talk(g);
     this.sheet = new Sheet(g);
@@ -300,7 +304,24 @@ export class UI {
       ['Time', mins === 1 ? '1 minute' : `${mins} minutes`],
     ];
     const list = el(`<div style="margin:2px 0 8px">${rows.map(([a, b]) => `<div class="set" style="min-height:38px;text-align:left"><label>${a}</label><b style="color:var(--gold)">${b}</b></div>`).join('')}</div>`);
-    this.ask('End of Chapter One', 'Chapter Two: Ask Me When It’s Quiet. The Reach is still open. There’s more to find.', [['Keep exploring', 'hot', then]], list);
+    this.ask('End of Chapter One', 'Chapter Two, “Ask Me When It’s Quiet”, starts as soon as you’re back outside. Watch the sky.', [['Go on', 'hot', then]], list);
+  }
+
+  stairEnd(way, then) {
+    const g = this.g;
+    const s = g.state;
+    const f = s.flags;
+    const mins = Math.max(1, Math.round(s.time / 60));
+    const up = { palacedoor: 'through the front door', kitchen: 'through the kitchens', channel: 'up the drain', balcony: 'over the roofs' }[f.wayUp] || 'somehow';
+    const rows = [
+      ['The Ledger', { burn: 'burned', open: 'read out loud', keep: 'in your coat' }[way]],
+      ['Into the High House', up],
+      ['Words you know', `${g.words.known.length} of 5`],
+      ['Friends found', s.friends.length],
+      ['Time so far', mins === 1 ? '1 minute' : `${mins} minutes`],
+    ];
+    const list = el(`<div style="margin:2px 0 8px">${rows.map(([a, b]) => `<div class="set" style="min-height:38px;text-align:left"><label>${a}</label><b style="color:var(--gold)">${b}</b></div>`).join('')}</div>`);
+    this.ask('End of Chapter Two', 'Chapter Three: Under the Ice. Until then the Stair and the Reach are both open, and Seven’s awake if you want to talk.', [['Keep exploring', 'hot', then]], list);
   }
 }
 

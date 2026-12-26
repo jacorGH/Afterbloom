@@ -81,8 +81,8 @@ export function house(w, x, z, W, D, o = {}) {
   const left = doorAt;
   const right = W - doorAt - 1;
   const fz = z + D - 0.5;
-  if (left > 0) strip(x + left / 2, fz, left, t, wall, id);
-  if (right > 0) strip(x + W - right / 2, fz, right, t, wall, id);
+  if (left > 0) strip(x + left / 2, fz, left, t, o.front || wall, id);
+  if (right > 0) strip(x + W - right / 2, fz, right, t, o.front || wall, id);
   m.kind = id;
   m.box(x + doorAt + 0.5, y + 2.05, fz, 1.1, H - 2.05, t, wall, {});
   for (const wx of o.windows || []) {
@@ -251,6 +251,7 @@ export function lampPost(w, x, z, color = WARM, tall = 2.5) {
   m.box(x + 0.3, y + tall - 0.12, z, 0.75, 0.1, 0.1, 'beam', {});
   m.box(x + 0.55, y + tall - 0.52, z, 0.26, 0.36, 0.26, color === TEAL ? 'glowteal' : 'glowwarm', {});
   w.block(x, z, 0.14, false, tall);
+  w.hooks.push({ x, y: y + tall, z });
   w.lamp(x + 0.55, tall - 0.4, z + 0.2, color, 6.5, 1.25, { night: true });
 }
 
@@ -400,4 +401,58 @@ export function splinter(w, id, x, z, o = {}) {
 // warm air that carries a glider up to height top
 export function draft(w, x, z, r, top) {
   w.drafts.push({ x, z, r, top });
+}
+
+// a fallen piece that still remembers its word. id: which
+export function listening(w, id, x, z, r = 2.4) {
+  return w.thing({ kind: 'shard', id, x, z, r, label: 'Listen' });
+}
+
+// an old strongbox of a building, bricked up. something's inside
+export function hollow(w, id, x, z, loot, o = {}) {
+  const y = w.at(x, z);
+  const W = 5;
+  const D = 4;
+  const h = 2.5;
+  const x0 = Math.round(x - W / 2);
+  const z0 = Math.round(z - D / 2);
+  for (let j = -1; j <= D + 2; j++) for (let i = -1; i <= W + 1; i++) w.setCorner(x0 + i, z0 + j, y);
+  w.rect(x0 + 1, z0 + 1, W - 2, D - 1, 'rubble');
+  const m = w.mesh;
+  const tex = o.tex || 'courtstone';
+  const top = y + h;
+  m.box(x0 + W / 2, y - 0.3, z0 + 0.5, W, h + 0.3, 1, tex, {});
+  w.wallCells(x0, z0, W, 1, true, top);
+  for (const i of [0, W - 1]) {
+    m.box(x0 + i + 0.5, y - 0.3, z0 + D / 2 + 0.5, 1, h + 0.3, D - 1, tex, {});
+    w.wallCells(x0 + i, z0 + 1, 1, D - 1, true, top);
+  }
+  m.box(x0 + W / 2, top, z0 + 1.1, W + 0.4, 0.3, 2.4, { all: tex, top: 'slate' }, {});
+  w.deck(x0 + W / 2, top + 0.3, z0 + 1.1, W + 0.4, 2.4);
+  crack(w, `${id}-wall`, x0 + W / 2, z0 + D - 0.5, W - 2, 1, h, { y });
+  box(w, x0 + W / 2, z0 + 1.7, id, loot, {});
+  w.lamp(x0 + W / 2, 1.4, z0 + 2.2, TEAL, 4, 0.7);
+  w.clear(x0 + W / 2, z0 + D / 2, 4);
+}
+
+// a wall that has had enough. BREAK brings it down, and so does a firepot
+export function crack(w, id, x, z, W, D, h, o = {}) {
+  const y = o.y ?? w.at(x, z);
+  const t = w.thing({ kind: 'crack', id, x, z, r: 0, y, quiet: true, W, D });
+  const cells = [];
+  for (let cz = Math.floor(z - D / 2 + 0.01); cz < z + D / 2 - 0.01; cz++) {
+    for (let cx = Math.floor(x - W / 2 + 0.01); cx < x + W / 2 - 0.01; cx++) cells.push(w.i(cx, cz));
+  }
+  t.update = () => {
+    for (const i of cells) {
+      w.solid[i] = t.gone ? 0 : 1;
+      w.tall[i] = t.gone ? 0 : 1;
+      w.tops[i] = o.top ?? Infinity;
+    }
+  };
+  t.update();
+  w.mover(t, (m, k) => {
+    if (!k.gone) m.box(x, y, z, W, h, D, { all: o.tex || 'courtwall', front: 'cracked', back: 'cracked', left: 'cracked', right: 'cracked' }, {});
+  });
+  return t;
 }

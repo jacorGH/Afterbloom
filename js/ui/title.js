@@ -27,7 +27,7 @@ export class Title {
     g.ui.hud.show(false);
     g.ui.quiet();
     this.root.innerHTML = `
-      <div class="logo"><h1>Afterbloom</h1><p>Chapter One</p></div>
+      <div class="logo"><h1>Afterbloom</h1><p>${Save.loadState()?.flags.letter ? 'Chapter Two' : 'Chapter One'}</p></div>
       <div>
         <div class="menu"></div>
         <p class="credit">© Jacob Cooper · JustForFunGames · ${VERSION}</p>

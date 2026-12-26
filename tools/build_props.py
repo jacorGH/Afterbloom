@@ -894,6 +894,50 @@ def boot(p):
 
 
 @item
+def hazelamp(p):
+    p.rect(11, 1, 2, 4, '#a88d4c')
+    p.ball(12, 12, 7, 8, ['#a2373c', '#e0633c', '#ffb14a', '#fff0b0'])
+    p.rect(8, 4, 8, 2, '#c9a24a')
+    p.rect(8, 19, 8, 2, '#c9a24a')
+    p.rect(11, 21, 2, 3, '#ffd27a')
+
+
+@item
+def invite(p):
+    p.poly([(3, 5), (21, 5), (21, 19), (3, 19)], '#1d1430')
+    p.poly([(4, 6), (20, 6), (12, 14)], '#3a2a5a')
+    p.ball(12, 13, 4, 4, ['#5a1838', '#a52a45', '#d8574f', '#ff9a7a'])
+    p.rect(11, 10, 2, 6, '#ffd27a')
+
+
+@item
+def ledger(p):
+    p.poly([(4, 3), (19, 2), (21, 20), (6, 22)], '#5a1838')
+    p.poly([(6, 5), (18, 4), (19, 18), (8, 20)], '#8a2742')
+    p.rect(5, 5, 2, 16, '#ffd27a')
+    p.ball(13, 12, 3, 3, ['#8d5f2a', '#e0a94a', '#ffe9b0'])
+
+
+@item
+def noodles(p):
+    p.ball(12, 15, 9, 7, ['#7a1f30', '#b8364a', '#e0776a', '#ffc4a4'])
+    p.rect(3, 8, 18, 5, '#f6d8a4')
+    for x in (5, 9, 13, 17):
+        p.rect(x, 9, 2, 3, '#fff0d0')
+    p.line(14, 1, 9, 10, '#a5605a')
+    p.line(18, 1, 12, 10, '#a5605a')
+
+
+@item
+def whitemask(p):
+    p.ball(12, 12, 8, 9, ['#8a7a94', '#cfc4d2', '#f6eef0', '#ffffff'])
+    p.rect(7, 10, 4, 2, INK)
+    p.rect(13, 10, 4, 2, INK)
+    p.rect(11, 3, 2, 4, '#d8574f')
+    p.rect(10, 16, 4, 1, '#d8574f')
+
+
+@item
 def shardlet(p):
     p.poly([(12, 1), (17, 9), (12, 23), (7, 9)], '#37bfc4')
     p.poly([(12, 1), (14, 9), (12, 23), (9, 9)], '#7ff4ea')
@@ -922,6 +966,7 @@ PERKS = {
     'steady': 'f5_dinoultimatum', 'softsoles': 'f2_mistwalking', 'nightfall': 'f2_heavens_eclipse', 'silver': 'f2_mirrormeld',
     'haggler': 'f3_scionsthirdwish', 'handy': 'f3_reconstruct', 'packrat': 'f3_autarchsgift', 'medic': 'f1_sundropelixir',
     'tough': 'f1_aegisbarrier', 'pack': 'f6_wailingoverdrive',
+    'rise': 'f3_droplift', 'hold': 'f6_flashfreeze', 'come': 'f1_magnetize', 'hush': 'f6_conceilingshroud', 'break': 'f5_tremor',
     'secondwind': 'f3_gonewithwind', 'meteor': 'f5_meteorimpact', 'windborne': 'f1_skyphalanx',
 }
 
@@ -982,6 +1027,107 @@ def splinter():
 splinter()
 
 
+# ------------------------------------------------------------------ the Lantern Stair
+PINK = ['#5a1f4a', '#8a2f5e', '#c2486f', '#e87a86', '#ffb0a0', '#ffe0c8']
+tree('cherry1', 24, 150, 132, 1.1, PINK, 9)
+tree('cherry2', 47, 130, 118, 1.0, PINK, 8)
+bush('pinkbush', 63, 48, 34, PINK)
+
+
+def redlantern(name, big):
+    p = Pic(30, 40) if big else Pic(20, 28)
+    w, h = p.w, p.h
+    p.rect(w / 2 - 1, 0, 2, 5, '#a88d4c')
+    p.rect(w / 2 - 5, 4, 10, 3, '#c9a24a')
+    for y in range(7, h - 9):
+        t = (y - 7) / (h - 17)
+        half = (w / 2 - 2) * math.sin((0.16 + t * 0.68) * math.pi)
+        for x in range(int(-half), int(half) + 1):
+            k = abs(x) / half
+            c = mix('#fff0b0', '#ff5a3c', min(1, k * 0.9 + abs(t - 0.5) * 0.7))
+            if x % 5 == 0:
+                c = shade(c, 0.72)
+            p.set(w / 2 + x, y, c)
+    p.rect(w / 2 - 5, h - 9, 10, 3, '#c9a24a')
+    for i in (-2, 0, 2):
+        p.rect(w / 2 + i, h - 6, 1, 5, '#ffd27a')
+    p.outline(INK)
+    prop(name, p)
+
+
+redlantern('lanternred', True)
+redlantern('lanternsmall', False)
+
+
+def iceblock():
+    """A clear block of ice, tall enough for somebody to stand in."""
+    rnd = random.Random(6)
+    p = Pic(62, 78)
+    pts = [(6, 74), (3, 40), (9, 12), (24, 2), (44, 5), (56, 18), (59, 48), (55, 75)]
+    p.poly(pts, lambda x, y: mix('#7fb8e6', '#d8f2ff', max(0, min(1, (x - y * 0.35) / 60 + 0.25))))
+    for y in range(78):
+        for x in range(62):
+            if p.a[y, x, 3]:
+                p.a[y, x, 3] = 86
+    for x0, y0, x1, y1, a in ((14, 16, 10, 66, 210), (17, 14, 13, 60, 150), (46, 12, 52, 60, 190), (24, 4, 40, 8, 230), (30, 60, 44, 72, 150), (20, 40, 28, 58, 120)):
+        p.line(x0, y0, x1, y1, '#ffffff', a)
+        p.line(x0 + 1, y0, x1 + 1, y1, '#e6f8ff', a // 2)
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        p.line(*a, *b, '#e9fbff', 235)
+        p.line(a[0] + 1, a[1] + 1, b[0] + 1, b[1] + 1, '#5a92cc', 200)
+    for i in range(9):
+        x, y = rnd.randrange(6, 54), rnd.randrange(64, 76)
+        for k in range(rnd.randint(3, 7)):
+            p.set(x + k, y, '#ffffff', 220)
+    prop('iceblock', p.image())
+
+
+iceblock()
+
+
+def icefloe():
+    """A round sheet of ice lying on water, big enough to stand on."""
+    rnd = random.Random(17)
+    p = Pic(120, 120)
+    for y in range(120):
+        for x in range(120):
+            a = math.atan2(y - 60, x - 60)
+            edge = 54 + math.sin(a * 7 + 1) * 2.6 + math.sin(a * 13) * 1.8
+            d = math.hypot(x - 60, y - 60)
+            if d > edge:
+                continue
+            t = 0.35 + 0.35 * math.sin(x * 0.07 + 1) * math.cos(y * 0.09) + rnd.uniform(-0.06, 0.06)
+            c = pick(['#5a92cc', '#7fb8e6', '#a9d8f4', '#d8f2ff'], max(0, min(0.99, t + 0.2)))
+            if d > edge - 3:
+                c = rgb('#f2fcff')
+            p.set(x, y, c)
+    for _ in range(9):
+        x, y, a = rnd.uniform(30, 90), rnd.uniform(30, 90), rnd.uniform(0, 6.28)
+        for _ in range(rnd.randint(14, 34)):
+            if math.hypot(x - 60, y - 60) < 50:
+                p.set(x, y, '#f2fcff')
+            a += rnd.uniform(-0.5, 0.5)
+            x += math.cos(a)
+            y += math.sin(a)
+    prop('icefloe', p, 0.5, 0.5)
+
+
+icefloe()
+
+
+def sheetofpaper():
+    """One of Seven's letters, on the wing."""
+    p = Pic(16, 13)
+    p.poly([(1, 3), (13, 1), (15, 9), (3, 12)], '#f6e8d6')
+    for k in range(3):
+        p.line(4, 4 + k * 2.4, 12, 3 + k * 2.4, '#a98a9a')
+    p.outline(INK)
+    prop('letterfloat', p, 0.5, 0.5)
+
+
+sheetofpaper()
+
+
 def eye():
     """The lens that watches a shelter door."""
     p = Pic(26, 26)
@@ -997,6 +1143,40 @@ def eye():
 
 
 eye()
+
+
+def ear():
+    """The brass ear on Seven's door. It hears everything."""
+    BRASS = ['#4a2a1e', '#7a4a26', '#b0763a', '#dda95a', '#ffe3a0']
+    p = Pic(38, 44)
+    p.ball(19, 22, 18, 21, BRASS[:4])
+    p.disc(19, 22, 15.5, 18.5, '#3a1f22')
+    for a in range(12):
+        t = a / 12 * 6.283
+        p.rect(19 + math.cos(t) * 16.6 - 0.5, 22 + math.sin(t) * 19.6 - 0.5, 2, 2, BRASS[4])
+    for y in range(44):
+        for x in range(38):
+            big = math.hypot((x - 20) / 10.5, (y - 17) / 12.5)
+            lobe = math.hypot(x - 16.5, y - 31.5) / 6.2
+            if min(big, lobe) > 1:
+                continue
+            k = 0.62 - (x - 20) * 0.022 - (y - 19) * 0.018
+            inner = math.hypot((x - 18.6) / 7.2, (y - 18.5) / 9)
+            canal = math.hypot((x - 16.6) / 3.4, (y - 21.5) / 4.6)
+            fold = abs(math.hypot((x - 18.4) / 5.2, (y - 17.5) / 6.6) - 1)
+            if canal < 1:
+                p.set(x, y, '#1c0e16')
+            elif fold < 0.16 and y < 24:
+                p.set(x, y, pick(BRASS, min(0.99, k + 0.24)))
+            elif inner < 1 and lobe > 1:
+                p.set(x, y, pick(BRASS, max(0, k - 0.32)))
+            else:
+                p.set(x, y, pick(BRASS, min(0.99, max(0, k))))
+    p.outline(INK)
+    prop('ear', p, 0.5, 0.5)
+
+
+ear()
 
 
 # ------------------------------------------------------------------ packing
