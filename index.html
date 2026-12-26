@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Afterbloom</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="A pixel wasteland RPG. Two hundred years after the Crown fell out of the sky, you wake up in prison.">
+<meta name="theme-color" content="#150f26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Afterbloom">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Afterbloom">
+<meta property="og:description" content="Two hundred years after the Crown fell out of the sky, you wake up in prison. A pixel wasteland RPG for your phone.">
+<meta property="og:image" content="https://jacorgh.github.io/afterbloom/assets/icons/share.jpg">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+<link rel="icon" href="./assets/icons/favicon.png">
+<link rel="preload" href="./assets/fonts/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./css/style.css">
+<link rel="stylesheet" href="./css/panels.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="ink"></canvas>
+
+<!-- the left part of this layer is the walking stick -->
+<div id="touch"></div>
+<div id="stick"><div id="knob"></div></div>
+
+<!-- while you play -->
+<div id="hud" class="hidden">
+  <div id="vitals">
+    <div class="bar" id="barHp"><i></i><b></b></div>
+    <div class="bar" id="barFocus"><i></i><u></u></div>
+    <div id="charges"></div>
+  </div>
+  <button id="goal" class="plain"></button>
+  <canvas id="mini" width="168" height="168"></canvas>
+  <button class="round" id="btnRing" data-btn="ring" aria-label="Ring menu"></button>
+  <div id="race" class="hidden"></div>
+  <div id="boss" class="hidden"><span></span><div class="bar"><i></i></div></div>
+  <div id="pad">
+    <button class="round big" id="btnAttack" data-btn="attack" aria-label="Cut"></button>
+    <button class="round" id="btnJump" data-btn="jump" aria-label="Jump"></button>
+    <button class="round" id="btnShoot" data-btn="shoot" aria-label="Shoot"></button>
+    <button class="round" id="btnDodge" data-btn="dodge" aria-label="Dodge"></button>
+    <button class="round" id="btnFocus" data-btn="focus" aria-label="Focus"></button>
+    <button class="round small" id="btnSneak" data-btn="sneak" aria-label="Sneak"></button>
+    <button class="round small" id="btnTonic" data-btn="tonic" aria-label="Drink a tonic"></button>
+    <button id="btnUse" data-btn="use" class="hidden" aria-label="Use"></button>
+  </div>
+</div>
+
+<div id="notices"><div id="stack"></div><div id="loot"></div></div>
+
+<div id="aim" class="hidden"></div>
+<div id="talk" class="hidden"></div>
+<div id="range" class="hidden"></div>
+<div id="ring" class="hidden"></div>
+<div id="sheet" class="hidden"></div>
+<div id="reader" class="hidden"></div>
+<div id="slides" class="hidden"></div>
+<div id="title" class="hidden"></div>
+<div id="modal" class="hidden"></div>
+
+<div id="load">
+  <h1>Afterbloom</h1>
+  <div class="loadbar"><i></i></div>
+  <p id="loadText">Waking up…</p>
+</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
