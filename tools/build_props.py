@@ -420,6 +420,46 @@ def sack():
 sack()
 
 
+# ------------------------------------------------------------------ pots, and what's left of things
+CLAY = ['#3b1f2c', '#7a4238', '#b0684a', '#dd9a64', '#f6cf9a']
+GLAZE = ['#1b2150', '#2f4a92', '#4a7fc2', '#93c6e8', '#eafbff']
+LACQUER = ['#2c0f1e', '#66182b', '#a22a36', '#d8564a', '#ffb18a']
+
+
+def pot(name, h, sides, colors, marks):
+    """Something off a potter's wheel. sides: half its width from the lip down to the foot."""
+    p = Pic(40, h + 4)
+    for y in range(h):
+        k = y / (h - 1) * (len(sides) - 1)
+        i = min(int(k), len(sides) - 2)
+        w = sides[i] + (sides[i + 1] - sides[i]) * (k - i)
+        for x in range(int(round(-w)), int(round(w)) + 1):
+            t = x / (w + 0.5)
+            lit = 0.52 + t * 0.34 - (t * t) * 0.18 + (0.12 if y < h * 0.4 else -0.04 * (y / h))
+            p.set(20 + x, 2 + y, pick(colors, max(0, min(0.99, lit))))
+        band = marks(y / h)
+        if band:
+            for x in range(int(round(-w)), int(round(w)) + 1):
+                c = band(x, w)
+                if c:
+                    p.set(20 + x, 2 + y, shade(c, 0.72 + 0.4 * (x / (w + 0.5) + 1) / 2))
+    # you can see into it
+    lip = sides[0]
+    p.disc(20.5, 3.2, lip, 1.7, shade(colors[0], 0.7))
+    for x in range(int(round(-lip)), int(round(lip)) + 1):
+        p.set(20 + x, 5, colors[3])
+    p.outline(INK)
+    prop(name, p)
+
+
+pot('pot1', 19, [5, 4.4, 7, 9, 9.6, 9, 7.4, 5.6], CLAY,
+    lambda v: (lambda x, w: '#5a2c30' if (x + 40) % 4 < 2 else None) if 0.42 < v < 0.5 else (lambda x, w: '#5a2c30') if 0.56 < v < 0.6 else None)
+pot('pot2', 24, [4.4, 3.6, 4, 7.4, 9.4, 9.6, 8.2, 6, 5], GLAZE,
+    lambda v: (lambda x, w: '#eafbff' if (abs(x) + int(v * 24)) % 6 < 2 else None) if 0.4 < v < 0.66 else (lambda x, w: '#eafbff') if 0.72 < v < 0.76 else None)
+pot('pot3', 33, [6.4, 5, 5.4, 8.6, 10.8, 11.4, 10.4, 8, 6, 5.6, 7], LACQUER,
+    lambda v: (lambda x, w: '#ffd27a') if 0.13 < v < 0.17 or 0.83 < v < 0.87 else (lambda x, w: '#ffd27a' if abs(abs(x) - 5) + abs(v * 33 - 15) < 4.4 else None) if 0.3 < v < 0.62 else None)
+
+
 def junk(name, seed, w, h):
     rnd = random.Random(seed)
     p = Pic(w, h)
@@ -658,6 +698,78 @@ for i, shape in enumerate(LEAF[:4]):
 q = Pic(4, 4)
 q.rect(1, 1, 2, 2, '#ffffff')
 flat('mote', q)
+
+
+# what flies when something breaks
+def splinters():
+    for i, (l, w) in enumerate(((17, 5), (13, 4), (9, 6), (11, 3))):
+        p = Pic(22, 12)
+        for x in range(l):
+            top = (1 if x % 3 == 0 and x > l - 5 else 0) + max(0, x - l + 4 - i % 2)
+            for y in range(w - (1 if x < 2 else 0)):
+                if y < top:
+                    continue
+                p.set(2 + x, 3 + y, WOOD[5] if y == top else WOOD[2] if y == w - 1 else WOOD[4 if (x + i) % 5 else 3])
+        if i == 2:
+            p.rect(4, 5, 2, 2, '#c9c2d6')
+        p.outline(INK)
+        flat(f'wood{i}', p)
+
+
+splinters()
+
+
+def bits(name, shapes, c):
+    for i, pts in enumerate(shapes):
+        p = Pic(14, 13)
+        p.poly(pts, c[2])
+        for y in range(13):
+            for x in range(14):
+                if p.has(x, y):
+                    edge = not p.has(x - 1, y) or not p.has(x, y - 1)
+                    low = not p.has(x + 1, y) or not p.has(x, y + 1)
+                    p.set(x, y, c[0] if edge else c[3] if low else c[1] if x + y < 11 else c[2])
+        p.outline(INK)
+        flat(f'{name}{i}', p)
+
+
+# white, so each one takes the color of whatever it came off
+PALE = ['#ffffff', '#e4e0ee', '#c3bdd6', '#8f88ad']
+bits('shard', [[(2, 3), (9, 2), (11, 7), (6, 10), (3, 8)], [(3, 2), (8, 4), (6, 10)], [(2, 4), (11, 3), (9, 7), (4, 8)]], PALE)
+bits('chip', [[(2, 3), (8, 2), (11, 6), (9, 10), (3, 10)], [(3, 4), (7, 3), (9, 6), (7, 9), (4, 8)]], PALE)
+bits('glass', [[(5, 1), (9, 6), (6, 11), (3, 6)], [(2, 5), (9, 3), (6, 8)]], ['#ffffff', '#e8fbff', '#bfe6ee', '#8bb9cc'])
+
+
+def rags():
+    for i in range(2):
+        p = Pic(16, 13)
+        for x in range(12):
+            y0 = 2 + round(1.6 * math.sin(x * 0.8 + i * 2))
+            for y in range(6 + (x * (3 + i)) % 3):
+                fold = math.sin(x * 0.9 + y * 0.35 + i)
+                p.set(2 + x, y0 + y, PALE[0] if fold > 0.3 else PALE[1] if fold > -0.4 else PALE[2])
+        p.outline(INK)
+        flat(f'rag{i}', p)
+
+
+rags()
+q = Pic(20, 12)
+for a in range(60):
+    t = a / 60 * 6.283
+    for d in (0, 1):
+        q.set(10 + math.cos(t) * (8.4 - d * 0.7), 6 + math.sin(t) * (4.4 - d * 0.7), STEEL[4] if d == 0 else STEEL[2])
+q.outline(INK)
+flat('hoop', q)
+q = Pic(13, 15)
+q.poly([(1, 2), (10, 1), (12, 12), (3, 14)], '#f6e8d6')
+for k in range(4):
+    q.line(3 + k * 0.3, 4 + k * 2.4, 9 + k * 0.4, 3.4 + k * 2.4, '#a98a9a')
+q.outline(INK)
+flat('page', q)
+q = Pic(14, 9)
+for x0, y0, x1, y1 in ((1, 6, 12, 2), (2, 2, 11, 6), (1, 4, 12, 5), (4, 1, 8, 7)):
+    q.line(x0, y0, x1, y1, '#e8cf8a' if y0 > 3 else '#bf9c58')
+flat('straw', q)
 q = Pic(9, 9)
 for i in range(9):
     q.set(4, i, '#ffffff')

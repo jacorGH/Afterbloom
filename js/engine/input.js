@@ -15,6 +15,8 @@ export class Input {
     this.x = 0;
     this.z = 0;
     this.push = 0; // how far the stick is pushed, 0 to 1
+    this.rawX = 0; // the same before anyone asks whether you're allowed to walk. menus read these
+    this.rawZ = 0;
     this.on = false; // true while you control the hero
     this.lefty = false;
     this.waiting = {};
@@ -161,7 +163,7 @@ export class Input {
     const cap = { capture: true };
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'touch') return;
-      const now = performance.now();
+      const now = e.timeStamp; // when it really landed, even if the phone was busy
       this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: now });
       this.two = null;
       if (this.fingers.size !== 2) return;
@@ -175,7 +177,7 @@ export class Input {
       f.x = e.clientX;
       f.y = e.clientY;
       if (!this.two || this.two.done || this.fingers.size !== 2) return;
-      if (performance.now() - this.two.t > 500) {
+      if (e.timeStamp - this.two.t > 500) {
         this.two = null;
         return;
       }
@@ -228,6 +230,8 @@ export class Input {
         this.padWas[i] = p;
       }
     }
+    this.rawX = x;
+    this.rawZ = z;
     const l = Math.hypot(x, z);
     const dead = 0.16;
     if (!this.on || l < dead) {

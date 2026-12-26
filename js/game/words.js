@@ -115,6 +115,7 @@ export class Words {
     const high = [7, 9, 11.5][n - 1];
     const reach = [2.4, 3, 4.4][n - 1];
     this.lift(h, reach, 8.5 + n * 1.2, 5 * n);
+    g.smash.area(h.x, h.y, h.z, reach * 0.8, 2, h, { up: 2.2 });
     if (n > 1) this.air(h.x, h.z, h.y + high + 2.5, n > 2 ? 10 : 7);
     legs.reset();
     h.acting = h.clip = null;
@@ -289,7 +290,7 @@ export class Words {
       best = make();
     };
     for (const f of g.targets()) if (!f.type.still) look(f.x, f.y, f.z, f.mood === 'fight' ? -1.2 : 0.5, () => ({ foe: f, x: f.x, y: f.y, z: f.z }));
-    for (const k of w.hooks) look(k.x, k.hang ? k.y - 1.1 : k.y, k.z, -0.3, () => ({ hook: k, hang: k.hang, x: k.x, y: k.hang ? k.y - 1.3 : k.y, z: k.z }));
+    for (const k of w.hooks) if (!k.gone) look(k.x, k.hang ? k.y - 1.1 : k.y, k.z, -0.3, () => ({ hook: k, hang: k.hang, x: k.x, y: k.hang ? k.y - 1.3 : k.y, z: k.z }));
     for (const t of w.things) {
       if (t.gone || t.called || !(t.kind === 'splinter' || t.kind === 'bag' || (t.kind === 'item' && !t.owner))) continue;
       look(t.x, t.y - 0.8, t.z, -0.8, () => ({ thing: t, x: t.x, y: t.y, z: t.z }));
@@ -335,9 +336,9 @@ export class Words {
       if (!f.dead && f.type.shield) f.stunT = Math.max(f.stunT, 1.8);
     }
     for (const s of g.combat.shots) if (!s.mine && inside(s)) s.life = 0;
+    g.smash.shout(h, inside);
     for (const t of g.world.things) {
       if (t.gone) continue;
-      if (t.kind === 'keg' && inside(t)) g.combat.keg(t, 0.1);
       if (t.kind === 'crack' && inside(t, 1.4)) g.uses.crumble(t);
       if (t.kind === 'door' && t.locked && t.lock === 'tinker' && inside(t, 1)) g.unlock(t.id);
     }
@@ -347,7 +348,7 @@ export class Words {
       const z = h.z + h.dir.z * d;
       const y = g.world.floor(x, z, h.y + 0.5);
       g.later(k * 0.05, () => {
-        g.fx.burst(k === 1 ? 'whiteboom' : 'tremor', x, y + 0.8, z, { s: 0.9 + k * 0.22, rate: 2.6 });
+        g.fx.burst(k === 1 ? 'whiteboom' : 'tremor', x, y + 0.8, z, { s: 0.9 + k * 0.22, rate: k === 1 ? 1.7 : 2.6 });
         g.fx.sparks(x, y + 0.4, z, [1, 0.8, 0.5], 9, 5);
         g.fx.dust(x, y, z, 5);
       });

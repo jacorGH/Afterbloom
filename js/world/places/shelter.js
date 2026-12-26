@@ -54,6 +54,14 @@ export const shelter = {
     ward(w);
     records(w);
     lift(w);
+    w.clutter(() => {
+      K.crate(w, 27.1, 11.6, 0.85, 0.2);
+      K.barrel(w, 15.9, 24.3);
+      K.barrel(w, 6, 36.6);
+      K.barrel(w, 6.9, 36.9);
+      K.bench(w, 11.4, 36.8, 1.8);
+      K.crate(w, 5.9, 46.2, 0.9, 0.25);
+    });
     w.barks.push(
       { id: 'stores', x: 18, z: 3, w: 10, d: 7 },
       { id: 'boiler', x: 5, z: 15, w: 12, d: 4 },

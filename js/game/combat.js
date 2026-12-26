@@ -27,9 +27,7 @@ export class Combat {
       if (off > o.arc / 2 && d > f.r + 0.55) continue;
       if (this.strike(f, o.dmg, who, { ...o, kind: 'blade' })) hits++;
     }
-    for (const k of g.world.things) {
-      if (k.kind === 'keg' && !k.gone && dist(who, k) < o.reach && Math.abs(k.y - who.y) < 1.6) this.keg(k);
-    }
+    if (g.smash.sweep(who, o) && !hits && who === g.hero) g.hitstop(0.03);
     if (hits && who === g.hero) {
       g.hitstop(o.heavy ? 0.085 : 0.045);
       g.buzz(o.heavy ? 22 : 10);
@@ -39,7 +37,7 @@ export class Combat {
   }
 
   // landing on them from above
-  slam(who, reach, dmg) {
+  slam(who, reach, dmg, power = 2) {
     const g = this.g;
     let hits = 0;
     for (const f of g.targets()) {
@@ -47,9 +45,7 @@ export class Combat {
       if (d > reach || Math.abs(f.y - who.y) > 1.6) continue;
       if (this.strike(f, dmg * (d < 0.7 ? 1.15 : 0.8), who, { kind: 'blade', heavy: true, push: 10, air: true })) hits++;
     }
-    for (const k of g.world.things) {
-      if (k.kind === 'keg' && !k.gone && dist(who, k) < reach && Math.abs(k.y - who.y) < 1.6) this.keg(k, 0.1);
-    }
+    g.smash.area(who.x, who.y, who.z, reach, power, who);
     if (!hits) return 0;
     g.hitstop(0.1);
     g.hero.focus = Math.min(g.hero.maxFocus, g.hero.focus + FOCUS.perHit * hits);
@@ -112,7 +108,7 @@ export class Combat {
     const y = f.y + f.tall * 0.55;
     if (!o.noFx) {
       const look = f.type.kind === 'machine' ? 'hitblue' : 'hit';
-      g.fx.burst(o.kind === 'shot' ? 'hitblue' : look, f.x, y, f.z + 0.25, { s: o.heavy ? 1.15 : 0.8, rate: 2.5 });
+      g.fx.burst(o.kind === 'shot' ? 'hitblue' : look, f.x, y, f.z + 0.25, { s: o.heavy ? 1.25 : 0.9, rate: 1.9 });
       if (g.state.built.blade2 && o.kind === 'blade' && mine) g.fx.sparks(f.x, y, f.z, [1, 0.55, 0.2], 6, 3);
     }
     if (o.kind === 'blade') g.sound.any(o.heavy ? ['cut3'] : ['cut1', 'cut2'], { x: f.x, z: f.z });
@@ -146,7 +142,7 @@ export class Combat {
     }
     this.shots.push({
       x, y, z: who.z, dx, dy, dz, v: 19, life: 0.75, r: 0.2, mine: true, frame: 'bolt', col: [0.55, 1, 0.95],
-      kind: 'shot', pierce: !!g.state.built.coil2, seen: new Set(), from: who, ...o,
+      kind: 'shot', pierce: !!g.state.built.coil2, seen: new Set(), from: who, aim: foe?.piece, ...o,
     });
     g.sound.play('shot', { rate: 1 });
     g.fx.light(x, y, who.z, [0.5, 1, 0.95], 5, 0.14, 1.8);
@@ -173,6 +169,7 @@ export class Combat {
       const weak = f.weakT > 0 ? 0.5 : 1;
       if (t.hurt(dmg * weak, f, o)) any = true;
     }
+    g.smash.blow(f, test);
     return any;
   }
 
@@ -224,8 +221,8 @@ export class Combat {
     }
     const near = dist(at, g.hero) - 0.3;
     if (near < r * 0.8 && Math.abs(g.hero.y - y) < r * 0.8) g.hero.hurt(dmg * (mine ? 0.3 : 0.7) * (1 - (near / r) * 0.6), at, { push: 8 });
+    g.smash.blast(x, y, z, r);
     for (const k of g.world.things) {
-      if (k.kind === 'keg' && !k.gone && dist(at, k) < r + 0.3) this.keg(k, 0.16);
       if (k.kind === 'crack' && !k.gone && dist(at, k) < r + 0.6) g.uses.crumble(k);
       // the third way through a locked door
       if (k.kind === 'door' && k.locked && k.lock === 'tinker' && dist(at, k) < r) {
@@ -233,17 +230,6 @@ export class Combat {
         g.ui.toast('That lock won’t be a problem any more.', 'i_bomb');
       }
     }
-  }
-
-  keg(k, wait = 0) {
-    if (k.gone || k.lit) return;
-    k.lit = true;
-    this.g.later(wait, () => {
-      k.gone = true;
-      if (k.blockRef) k.blockRef.gone = true;
-      this.g.redraw();
-      this.explode(k.x, k.z, 2.8, 58, true, k.y);
-    });
   }
 
   // ------------------------------------------------------------- every frame
@@ -273,7 +259,7 @@ export class Combat {
       s.x += (s.dx * s.v * dt) / n;
       s.y += ((s.dy || 0) * s.v * dt) / n;
       s.z += (s.dz * s.v * dt) / n;
-      if (this.stopped(s)) {
+      if (g.smash.stops(s) || this.stopped(s)) {
         this.end(s, true);
         return;
       }
@@ -284,13 +270,6 @@ export class Combat {
           s.seen.add(f);
           this.strike(f, s.dmg, s.from, { kind: 'shot', push: 3, pierce: s.sure, ...(s.extra || {}) });
           if (!s.pierce) {
-            this.end(s);
-            return;
-          }
-        }
-        for (const k of g.world.things) {
-          if (k.kind === 'keg' && !k.gone && Math.hypot(k.x - s.x, k.z - s.z) < 0.55) {
-            this.keg(k);
             this.end(s);
             return;
           }

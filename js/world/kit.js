@@ -1,5 +1,6 @@
 // Ready-made pieces for building places: rooms, houses, doors, furniture.
 import { tiles } from '../engine/atlas.js';
+import { STANDING } from './brittle.js';
 
 export const WARM = [1, 0.62, 0.3];
 export const TEAL = [0.35, 0.95, 0.95];
@@ -175,56 +176,92 @@ export function box(w, x, z, id, loot, o = {}) {
       m.box(x, b.y, z, 1, 2, 0.6, { all: 'metal', front: b.empty ? 'lockeropen' : 'locker' }, {});
     });
   } else if (t.look === 'crate') {
-    w.block(x, z, 0.5, false, 0.77);
-    w.mover(t, (m, b) => {
-      const s = 0.85;
-      m.box(x, b.y, z, s, s * 0.9, s, { all: 'crate', top: b.empty ? 'dark' : 'cratetop' }, { turn: t.turn || 0 });
+    // a crate can be searched, or simply smashed
+    w.piece('crate', x, z, { thing: t, h: 0.77 }, () => {
+      w.block(x, z, 0.5, false, 0.77);
+      w.mover(t, (m, b) => {
+        const s = 0.85;
+        if (!b.gone) m.box(x, b.y, z, s, s * 0.9, s, { all: 'crate', top: b.empty ? 'dark' : 'cratetop' }, { turn: t.turn || 0 });
+      });
     });
   } else {
-    w.block(x, z, t.fat || 0.5, false, 0.7);
-    w.sprite(t.look, x, z, { flip: t.flip });
+    w.piece(STANDING[t.look] || 'junk', x, z, { thing: t, h: 0.7 }, () => {
+      w.block(x, z, t.fat || 0.5, false, 0.7);
+      w.sprite(t.look, x, z, { flip: t.flip });
+    });
   }
   return t;
 }
 
 // ------------------------------------------------------------- furniture and clutter
+// all of it can be smashed: see js/world/brittle.js and js/game/smash.js
 export function crate(w, x, z, s = 0.9, turn = 0) {
-  w.box(x, 0, z, s, s, s, { all: 'crate', top: 'cratetop' }, { turn });
-  w.block(x, z, s * 0.56, s > 1.1, s);
+  return w.piece('crate', x, z, { r: s * 0.56, h: s }, () => {
+    w.box(x, 0, z, s, s, s, { all: 'crate', top: 'cratetop' }, { turn });
+    w.block(x, z, s * 0.56, s > 1.1, s);
+  });
 }
 
 export function crates(w, x, z) {
-  crate(w, x, z, 0.95, 0.1);
+  const low = crate(w, x, z, 0.95, 0.1);
   crate(w, x + 0.98, z + 0.12, 0.8, -0.15);
-  w.box(x + 0.3, 0.95, z, 0.7, 0.7, 0.7, { all: 'crate', top: 'cratetop' }, { turn: 0.35 });
-  w.block(x + 0.3, z, 0.36, true, 1.65);
+  // the one on top comes down with the one it stands on
+  w.piece('crate', x + 0.3, z, { r: 0.4, h: 0.7, up: 0.95, on: low }, () => {
+    w.box(x + 0.3, 0.95, z, 0.7, 0.7, 0.7, { all: 'crate', top: 'cratetop' }, { turn: 0.35 });
+    w.block(x + 0.3, z, 0.36, true, 1.65);
+  });
 }
 
+// red ones go bang
 export function barrel(w, x, z, red = false) {
-  if (red) {
-    const t = w.thing({ kind: 'keg', x, z, r: 0, y: w.at(x, z), quiet: true, blockRef: w.block(x, z, 0.36, false, 0.95) });
-    w.mover(t, (m, b) => {
-      if (!b.gone) m.tube(x, b.y, z, 0.36, 0.95, 'barrelred', 'rust', 10);
-    });
-    return t;
+  return w.piece(red ? 'keg' : 'barrel', x, z, { r: 0.38, h: 0.95 }, () => {
+    if (red) w.mesh.tube(x, w.at(x, z), z, 0.36, 0.95, 'barrelred', 'rust', 10);
+    else w.mesh.tube(x, w.at(x, z), z, 0.38, 0.95, 'barrel', 'cratetop', 10);
+    w.block(x, z, red ? 0.36 : 0.38, false, 0.95);
+  });
+}
+
+// pots against a wall. kinds: which pictures, in turn
+const HEAP = [[0, 0], [0.62, 0.18], [-0.56, 0.24], [0.16, 0.66], [-0.5, -0.36], [0.84, -0.32]];
+export function pots(w, x, z, n = 3, kinds = ['pot1', 'pot2', 'pot1']) {
+  for (let k = 0; k < n; k++) {
+    const s = 0.88 + ((k * 7) % 5) * 0.06;
+    w.sprite(kinds[k % kinds.length], x + HEAP[k][0], z + HEAP[k][1], { r: 0.26, s, flip: k % 2 === 1 });
   }
-  w.mesh.tube(x, w.at(x, z), z, 0.38, 0.95, 'barrel', 'cratetop', 10);
-  w.block(x, z, 0.38, false, 0.95);
-  return null;
+}
+
+// a good one, on a stand of its own
+export function vase(w, x, z, name = 'pot3', tex = 'lacquer') {
+  w.box(x, 0, z, 0.64, 0.62, 0.64, { all: tex, top: 'goldtrim' }, {});
+  w.block(x, z, 0.38, false, 0.62);
+  w.sprite(name, x, z + 0.02, { y: 0.62, r: 0.25, high: 1.7 });
 }
 
 export function table(w, x, z, W = 1.6, D = 0.9, tex = 'counter') {
   const y = w.at(x, z);
   const m = w.mesh;
-  m.box(x, y + 0.66, z, W, 0.12, D, { all: 'beam', top: tex }, {});
-  for (const a of [-1, 1]) {
-    for (const b of [-1, 1]) m.box(x + a * (W / 2 - 0.1), y, z + b * (D / 2 - 0.1), 0.12, 0.68, 0.12, 'beam', {});
-  }
-  w.solidBox(x, z, W, D, false, 0.78);
+  return w.piece('table', x, z, { W, D, r: W / 2, h: 0.78 }, () => {
+    m.box(x, y + 0.66, z, W, 0.12, D, { all: 'beam', top: tex }, {});
+    for (const a of [-1, 1]) {
+      for (const b of [-1, 1]) m.box(x + a * (W / 2 - 0.1), y, z + b * (D / 2 - 0.1), 0.12, 0.68, 0.12, 'beam', {});
+    }
+    w.solidBox(x, z, W, D, false, 0.78);
+  });
 }
 
 export function stool(w, x, z) {
-  w.mesh.tube(x, w.at(x, z), z, 0.24, 0.42, 'beam', 'cratetop', 8);
+  return w.piece('stool', x, z, { r: 0.26, h: 0.42 }, () => w.mesh.tube(x, w.at(x, z), z, 0.24, 0.42, 'beam', 'cratetop', 8));
+}
+
+// a plain bench, W long
+export function bench(w, x, z, W = 1.8) {
+  const y = w.at(x, z);
+  const m = w.mesh;
+  return w.piece('bench', x, z, { W, D: 0.42, r: W / 2, h: 0.46 }, () => {
+    m.box(x, y + 0.34, z, W, 0.12, 0.42, { all: 'beam', top: 'counter' }, {});
+    for (const a of [-1, 1]) m.box(x + a * (W / 2 - 0.16), y, z, 0.14, 0.36, 0.36, 'beam', {});
+    w.solidBox(x, z, W, 0.42, false, 0.46);
+  });
 }
 
 export function bed(w, x, z) {
@@ -235,24 +272,30 @@ export function bed(w, x, z) {
 }
 
 export function shelf(w, x, z, W = 1.6, tex = 'books') {
-  w.box(x, 0, z, W, 2.1, 0.46, { all: 'beam', front: tex }, {});
-  w.solidBox(x, z, W, 0.46, true, 2.1);
+  return w.piece('shelf', x, z, { W, D: 0.46, r: W / 2, h: 2.1 }, () => {
+    w.box(x, 0, z, W, 2.1, 0.46, { all: 'beam', front: tex }, {});
+    w.solidBox(x, z, W, 0.46, true, 2.1);
+  });
 }
 
 export function counter(w, x, z, W) {
-  w.box(x, 0, z, W, 0.95, 0.62, { all: 'plankwall', top: 'counter' }, {});
-  w.solidBox(x, z, W, 0.62, false, 0.95);
+  return w.piece('counter', x, z, { W, D: 0.62, r: W / 2, h: 0.95 }, () => {
+    w.box(x, 0, z, W, 0.95, 0.62, { all: 'plankwall', top: 'counter' }, {});
+    w.solidBox(x, z, W, 0.62, false, 0.95);
+  });
 }
 
 export function lampPost(w, x, z, color = WARM, tall = 2.5) {
   const y = w.at(x, z);
   const m = w.mesh;
-  m.box(x, y, z, 0.16, tall, 0.16, 'beam', {});
-  m.box(x + 0.3, y + tall - 0.12, z, 0.75, 0.1, 0.1, 'beam', {});
-  m.box(x + 0.55, y + tall - 0.52, z, 0.26, 0.36, 0.26, color === TEAL ? 'glowteal' : 'glowwarm', {});
-  w.block(x, z, 0.14, false, tall);
-  w.hooks.push({ x, y: y + tall, z });
-  w.lamp(x + 0.55, tall - 0.4, z + 0.2, color, 6.5, 1.25, { night: true });
+  w.piece('post', x, z, { r: 0.3, h: tall }, () => {
+    m.box(x, y, z, 0.16, tall, 0.16, 'beam', {});
+    m.box(x + 0.3, y + tall - 0.12, z, 0.75, 0.1, 0.1, 'beam', {});
+    m.box(x + 0.55, y + tall - 0.52, z, 0.26, 0.36, 0.26, color === TEAL ? 'glowteal' : 'glowwarm', {});
+    w.block(x, z, 0.14, false, tall);
+    w.hooks.push({ x, y: y + tall, z });
+    w.lamp(x + 0.55, tall - 0.4, z + 0.2, color, 6.5, 1.25, { night: true });
+  });
 }
 
 export function campfire(w, x, z) {
@@ -278,21 +321,22 @@ export function fence(w, points, tex = 'beam') {
     const l = Math.hypot(bx - ax, bz - az);
     const n = Math.max(1, Math.round(l / 1.6));
     const turn = Math.atan2(-(bz - az), bx - ax);
+    const seg = l / n;
+    const at = (t) => [ax + ((bx - ax) * t) / n, az + ((bz - az) * t) / n];
+    // each stretch between two posts is a piece of its own
     for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n;
-      const x = ax + (bx - ax) * t;
-      const z = az + (bz - az) * t;
-      const y = w.at(x, z);
-      const m = w.mesh;
-      const seg = l / n;
-      m.box(x, y + 0.42, z, seg + 0.05, 0.12, 0.08, tex, { turn });
-      m.box(x, y + 0.78, z, seg + 0.05, 0.12, 0.08, tex, { turn });
-      const px = ax + ((bx - ax) * i) / n;
-      const pz = az + ((bz - az) * i) / n;
-      m.box(px, w.at(px, pz), pz, 0.14, 1.05, 0.14, tex, { turn });
+      const [x, z] = at(i + 0.5);
+      const [px, pz] = at(i);
+      w.piece(tex === 'metal' ? 'rail' : 'fence', x, z, { r: seg / 2, h: 1, ends: [px, pz, ...at(i + 1)] }, () => {
+        const y = w.at(x, z);
+        const m = w.mesh;
+        m.box(x, y + 0.42, z, seg + 0.05, 0.12, 0.08, tex, { turn });
+        m.box(x, y + 0.78, z, seg + 0.05, 0.12, 0.08, tex, { turn });
+        m.box(px, w.at(px, pz), pz, 0.14, 1.05, 0.14, tex, { turn });
+        const steps = Math.ceil(seg / 0.4);
+        for (let j = 0; j < steps; j++) w.block(...at(i + (j + 0.5) / steps), 0.22, false, 0.92);
+      });
     }
-    const steps = Math.ceil(l / 0.4);
-    for (let i = 0; i <= steps; i++) w.block(ax + ((bx - ax) * i) / steps, az + ((bz - az) * i) / steps, 0.22, false, 0.92);
   }
 }
 

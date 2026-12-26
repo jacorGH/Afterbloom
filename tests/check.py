@@ -1,9 +1,9 @@
 """Plays Afterbloom in a hidden Chrome and says what broke.
 
-    python3 tests/check.py            everything (about three minutes)
+    python3 tests/check.py            everything (about ten minutes)
     python3 tests/check.py routes     only the parts you name
 
-Parts: reach, camera, moves, words, hands, routes, stair, lose, touch, copies, sizes, fits, offline, fights
+Parts: reach, camera, moves, words, smash, hands, routes, stair, lose, touch, ring, copies, sizes, fits, offline, fights
 Needs: pip install playwright, and Google Chrome.
 Pictures land in tests/shots/ (not part of the game: don't upload them).
 """
@@ -333,7 +333,7 @@ async def touch(p, url):
     await pg.tap('#btnRing')
     await pg.wait_for_timeout(400)
     check('so does the star', await ev('afterbloom.ui.ring.on'))
-    await pg.tap('.petal:has-text("Menu")')
+    await pg.tap('#ring .gear')
     await pg.wait_for_timeout(300)
     await pg.tap('text=Save and leave')
     await pg.wait_for_timeout(2500)
@@ -342,6 +342,149 @@ async def touch(p, url):
     check('the yard opens', await ev("afterbloom.place === 'range' && afterbloom.foes.length === 3"))
     check('and leaves your game alone', await ev("JSON.parse(localStorage['afterbloom.save']).place === 'shelter'"))
     check('no errors by touch', not pg.errors, pg.errors or '')
+    await b.close()
+
+
+# ------------------------------------------------------------- the ring menu, by thumb, stick and key
+async def ring(p, url):
+    for w, h, held in [(390, 844, 'upright'), (844, 390, 'sideways')]:
+        b, c, pg = await open_game(p, url, w, h)
+        ev = pg.evaluate
+        # in real time, but drawing less often: a hidden Chrome is slow at that, and fingers are quick
+        await ev("""(() => {
+          const g = afterbloom, R = robot, draw = g.draw.bind(g);
+          R.place('reach', 28, 74);
+          R.closeAll();
+          Object.assign(g.state, { words: { rise: 2, hold: 1, come: 1 }, word: 'rise', outfits: ['coat', 'plate', 'rags', 'silks'] });
+          Object.assign(g.state.inv, { tonic: 4, bomb: 2, lure: 0, noodles: 1 });
+          g.hero.hp = 60;
+          g.foes = [];
+          let n = 0;
+          g.draw = () => { if (n++ % 12 === 0) draw(); };
+          g.frozen = false;
+        })()""")
+        cdp = await c.new_cdp_session(pg)
+
+        async def send(kind, pts):
+            await cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in pts.items()]})
+
+        async def swipe(x0, y0, x1, y1, n=8, ms=12, wait=0):
+            await send('touchStart', {1: (x0, y0)})
+            for k in range(1, n + 1):
+                await send('touchMove', {1: (x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n)})
+                await pg.wait_for_timeout(ms)
+            await pg.wait_for_timeout(wait)
+            await send('touchEnd', {})
+            await pg.wait_for_timeout(420)
+
+        async def now():
+            return await ev("(() => { const r = afterbloom.ui.ring; return r.on ? { at: r.at, sel: r.sel, id: r.items[r.sel]?.id, x: r.cx, y: r.cy, R: r.R, n: r.items.length } : null; })()")
+
+        async def bead(i):
+            r = await ev(f'(() => {{ const r = afterbloom.ui.ring.beads[{i}].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }})()')
+            await pg.touchscreen.tap(*r)
+            await pg.wait_for_timeout(420)
+
+        def ok(what, good, more=''):
+            check(f'ring, {held}: {what}', good, '' if good else more)
+
+        await pg.wait_for_timeout(600)
+        await pg.tap('#btnRing')
+        await pg.wait_for_timeout(500)
+        s = await now()
+        ok('it opens at the satchel', bool(s) and s['at'] == 'satchel' and s['id'] == 'tonic', s)
+        x, y = s['x'], s['y']
+        await swipe(x + 30, y, x - 30, y)
+        a = await now()
+        await swipe(x - 30, y, x + 30, y)
+        b0 = await now()
+        ok('a swipe goes on by one, either way', a['sel'] == 1 and b0['sel'] == 0, [a, b0])
+        await swipe(x + 8, y, x - 6, y, 3)
+        ok('a nudge does nothing', (await now())['sel'] == 0)
+        await swipe(x, y + 30, x, y - 40)
+        a = await now()
+        await swipe(x, y - 30, x, y + 40)
+        b0 = await now()
+        await swipe(x, y - 30, x, y + 40)
+        d = await now()
+        ok('up and down go through the rings, and round', [a['at'], b0['at'], d['at']] == ['words', 'satchel', 'pages'], [a, b0, d])
+        await swipe(x, y + 30, x, y - 40)
+        await swipe(x, y + 30, x, y - 40)
+        a = await now()
+        ok('words start with the one on the button', a['id'] == 'rise', a)
+        await swipe(x + 60, y, x - 110, y, 14, 12, 120)
+        a = await now()
+        ok('a long swipe passes several', a['sel'] in (2, 3), a)
+        # take hold of a piece and carry it round
+        import math
+
+        async def carry(a0, a1):
+            at = lambda t: (a['x'] + math.cos(t) * a['R'], a['y'] + math.sin(t) * a['R'])
+            await send('touchStart', {1: at(a0)})
+            for k in range(1, 15):
+                await send('touchMove', {1: at(a0 + (a1 - a0) * k / 14)})
+                await pg.wait_for_timeout(12)
+            await pg.wait_for_timeout(80)
+            await send('touchEnd', {})
+            await pg.wait_for_timeout(420)
+
+        step = 2 * math.pi / a['n']
+        await carry(-math.pi / 2 + step, -math.pi / 2)
+        d = await now()
+        await carry(-math.pi / 2, -math.pi / 2 + 2 * step)
+        e = await now()
+        ok('a piece goes round with your finger', d['sel'] == (a['sel'] + 1) % a['n'] and e['sel'] == (d['sel'] - 2) % a['n'], [a, d, e])
+        await ev('afterbloom.ui.ring.change(1)')
+        await pg.wait_for_timeout(420)
+        await bead(3)
+        a = await now()
+        await bead(3)
+        ok('a tap brings a piece to the top, another puts it on', a['id'] == 'silks' and await ev("afterbloom.state.outfit === 'silks' && afterbloom.ui.ring.on"), a)
+        await bead(0)
+        await pg.tap('#ring .btn.hot')
+        await pg.wait_for_timeout(200)
+        ok('so does the big button', await ev("afterbloom.state.outfit === 'coat' && afterbloom.ui.ring.on"))
+        r = await ev("(() => { const r = document.querySelector('#ring .btn.hot').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
+        await swipe(r[0] + 30, r[1], r[0] - 30, r[1])
+        a = await now()
+        ok('a swipe over the panel turns it and presses nothing', bool(a) and a['sel'] == 1 and await ev("afterbloom.state.outfit === 'coat'"), a)
+        await pg.touchscreen.tap(a['x'], a['y'])
+        await pg.wait_for_timeout(300)
+        ok('a tap beside the pieces closes it', await ev("!afterbloom.ui.ring.on && afterbloom.mode === 'play' && afterbloom.input.on"))
+        await pg.tap('#btnRing')
+        await pg.wait_for_timeout(450)
+        a = await now()
+        await ev('afterbloom.ui.ring.change(-2)')
+        await pg.wait_for_timeout(420)
+        await bead(0)
+        await pg.wait_for_timeout(500)
+        ok('it remembers the ring, and the top piece drinks a tonic', a['at'] == 'outfits' and await ev("afterbloom.count('tonic') === 3 && afterbloom.hero.hp > 60 && !afterbloom.ui.ring.on"), a)
+        await pg.keyboard.press('Tab')
+        await pg.wait_for_timeout(420)
+        a = await now()
+        for key in ['ArrowRight', 'ArrowDown']:
+            await pg.keyboard.down(key)
+            await pg.wait_for_timeout(90)
+            await pg.keyboard.up(key)
+            await pg.wait_for_timeout(260)
+            if key == 'ArrowRight':
+                d = await now()
+        e = await now()
+        await pg.keyboard.press('Escape')
+        await pg.wait_for_timeout(200)
+        ok('stick and keys work it too', bool(a) and d['sel'] == 1 and e['at'] != a['at'] and not await now(), [a, d, e])
+        ok('no errors', not pg.errors, pg.errors[:3])
+        await b.close()
+
+
+# ------------------------------------------------------------- breaking things
+async def smash(p, url):
+    b, c, pg = await open_game(p, url)
+    await pg.add_script_tag(path=str(ROOT / 'tests/smash.js'))
+    await pg.evaluate('afterbloom.draw = () => {}')
+    for what, r in (await pg.evaluate('smashTest()')).items():
+        check(what, r is True, '' if r is True else r)
+    check('no errors while breaking things', not pg.errors, pg.errors[:3] or '')
     await b.close()
 
 
@@ -448,7 +591,7 @@ async def fights(p, url):
     await b.close()
 
 
-ALL = [reach, camera, moves, words, hands, routes, stair, lose, touch, copies, sizes, fits, offline, fights]
+ALL = [reach, camera, moves, words, smash, hands, routes, stair, lose, touch, ring, copies, sizes, fits, offline, fights]
 
 
 async def main():

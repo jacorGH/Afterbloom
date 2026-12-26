@@ -1,6 +1,6 @@
 # Afterbloom: project notes
 
-Read this first in a new chat, then carry on. Version **0.3.0**, December 25, 2026.
+Read this first in a new chat, then carry on. Version **0.4.0**, December 26, 2026.
 
 ## This project
 
@@ -50,11 +50,14 @@ What the story is heading for: the Crown was a lid, and something under it count
 
 - One renderer, seven places, 72 animated characters, 28 kinds of foe with every blow marked on the ground first.
 - **The Words of the Crown.** RISE, HOLD, COME, HUSH and BREAK. One breath for all of them. Tap the word button to say one, hold it to pick another. Splinters make them stronger.
+- **Nearly everything breaks.** Crates, barrels, pots, vases, tables, stools, benches, shelves, counters, fences, signs, sacks, banners and whole market stalls give way to a blade, a shot, a roll, a landing, a foe's swing or somebody thrown into them. Statues, pillars, columns, lamp posts, rocks and dead trees need something big: BREAK, a firepot, a long drop, or a boss. Red barrels fizz, then go off, and set off their neighbors. Lanterns can be shot down onto people. Blades mow the grass.
+- What breaks makes a noise guards come to look at, sometimes has something in it, and gets remarks from whoever lives there. Smash things in front of your hosts at the High House and you're no longer a guest.
+- **The ring** turns around you like the one in Quill and Bone: swipe left and right through its pieces, up and down through the rings (Satchel, Words, Outfits, Quests, Pages), or take hold of a piece and carry it round. The piece at the top is the one you use.
 - Blade combos, pistol, dodge, sneaking with sight and sound, stabs from hiding, thrown firepots and clatterboxes.
 - **Free movement.** Jump (hold for higher), climb anything, pull yourself over edges, run and fight on roofs, swim, dash in the air, glide under Toggle, ride warm air, bounce off tents, and drop on people blade first. Low fences are cleared just by running at them. A run turns into a sprint when nobody's after you.
 - Foes follow: light ones jump up after you, heavy ones throw stones, and anyone can be knocked off an edge. Most blows can be jumped over.
 - 64 splinters of the Crown in high places, hidden chests, Pocket's roof race, Pip's Lunch Run, and a timed ring run in the yard.
-- Focus, 6 skills, 17 perks, 9 recipes, 5 outfits that are also disguises, 8 shops, 9 books, 13 quests, 45 characters to talk to, 4 friends who walk with you.
+- Focus (foes, red barrels and hanging lanterns), 6 skills, 17 perks, 9 recipes, 5 outfits that are also disguises, 8 shops, 9 books, 13 quests, 45 characters to talk to, 4 friends who walk with you.
 - Day and night (guards see a third less in the dark), resting, travel between fires you've rested at.
 - Autosave, Save a copy, Load a copy, three difficulties you can change at any time.
 - Touch, keyboard and gamepad. Upright, sideways, left-handed, button size and see-through.
@@ -71,6 +74,11 @@ What the story is heading for: the Crown was a lid, and something under it count
 | What choices do, the prologue and the endings | `js/story/story.js` |
 | The maps | `js/world/places/` (houses, doors and furniture come from `js/world/kit.js`, lacquered halls, stairs and lantern strings from `js/world/city.js`) |
 | How foes notice, walk and strike | `js/game/foes.js`, and `warden.js` and `cinnabar.js` for the bosses |
+| What can be smashed, how hard it is, what flies out of it and what's inside | `js/world/brittle.js`, loot under `b_…` in `js/game/data.js` |
+| How things break, red barrels, falling lanterns, grass, who minds and what they say | `js/game/smash.js` |
+| Where the pots, barrels and benches stand | `clutter(w)` in each file of `js/world/places/` |
+| What's on the ring | `js/ui/rings.js` |
+| How the ring turns, swipes and is laid out | `js/ui/ring.js`, looks in `css/panels.css` |
 | What each Word does | `js/game/words.js`, its breath and pictures in `WORDS` in `js/game/data.js` |
 | The word button, and the moment you learn one | `js/ui/wheel.js` |
 | Jump height, climbing, gliding and swimming speed | `MOVE` in `js/config.js` |
@@ -98,6 +106,10 @@ The art and sound are made by the scripts in `tools/` from a copy of the Duelyst
 - **Whose ground is whose.** A place lists its private ground in `w.closed`, each with a `faction`. `welcome()` in `js/game/game.js` says who's allowed. Guards warn once, then mean it.
 - **Things that come and go.** Anything in a map can have `only`, `unless` or `hide` with the name of a flag. That's how people leave the party and how Seven gets home.
 - **Heights.** Walls and round things have a top (`tops`, `block(..., h)`), roofs and platforms are `deck`s. A deck with `full` is solid underneath, `shut` is the lid of a room, `bounce` throws you back up. Leave out the top of a wall and nobody can climb it: only for indoor walls.
+- **Breakable things are pieces.** Anything built inside `w.piece(kind, x, z, {...}, () => {...})` can be smashed: whatever that adds to the world (walls, roofs, lamps, pictures) is remembered and goes when it breaks. The furniture in `kit.js` and `city.js` does that already, and pictures listed under `STANDING` in `brittle.js` do it by themselves. Put new ones down inside `w.clutter(...)`, so nothing that grows has to move.
+- **It all comes back.** Rest, leave, or be gone for a couple of minutes and people have tidied up. Nothing you need can be broken for good, and no quest needs a thing that breaks.
+- **Barrels wait.** One you cut fizzes for half a second first, so you can be somewhere else. One you shoot goes off at once.
+- **The ring follows Quill and Bone,** so both games feel the same under your thumb: a swipe left is the next piece, a swipe up is the next ring, a tap beside it closes it. New here: the ring moves with your finger, a long swipe passes several pieces, and you're moved into its middle when the phone is held sideways.
 - **No fall damage and no climbing stamina.** They'd only punish people for exploring.
 - **Legs** grow by moving, and each splinter helps them along.
 - **You have to dodge the Warden, and Lord Cinnabar.** On Normal, someone who dodges most of their blows wins, and someone who never dodges usually loses. Lose to Cinnabar after BREAK comes back to you, and he starts the next round half beaten. Once a blow is on its way, only a hard hit (your third cut, a firepot) or a shot that dazes or weakens can stop it.
@@ -108,18 +120,18 @@ The art and sound are made by the scripts in `tools/` from a copy of the Duelyst
 
 ## Not tested
 
-- It has been played on Jacob's iPhone up to 0.2.0. Chapter Two hasn't. The city is no heavier to draw than the Reach, but speed, heat and battery over a long session still need a look. The game lowers its own sharpness if pictures come slowly.
+- It has been played on Jacob's iPhone up to 0.3.0. Not yet: swiping the ring with a real thumb, and how the phone keeps up when a dozen things break at once. Speed, heat and battery over a long session still need a look. The game lowers its own sharpness if pictures come slowly.
 - Safari itself. All checks ran in Chrome at iPhone size.
 - The sound by ear. Loudness was measured: music sits between -15 and -20 LUFS, and effects are level with one another.
 - How the buttons feel under real thumbs, and the balance with a real person. The robot is quicker than people are.
 
 ## Checking it
 
-`python3 tests/check.py` plays it in a hidden Chrome in about twelve minutes: both chapters, nine ways through and all six endings, again while closing the game after every step, every Word, being hit in the middle of every move, the camera's view from every spot you can stand on, every way of moving, a monkey that presses everything at random and must never get stuck, losing on purpose, saving and coming back, real touches, every button of every pop-up, menu, talk and Focus target on four phone shapes, no signal, updating, and how often careful and careless players win. Each part can be run by name.
+`python3 tests/check.py` plays it in a hidden Chrome in about fifteen minutes: both chapters, nine ways through and all six endings, again while closing the game after every step, every Word, being hit in the middle of every move, the camera's view from every spot you can stand on, every way of moving, every way of breaking things, the ring by thumb, stick and key, a monkey that presses everything at random and must never get stuck, losing on purpose, saving and coming back, real touches, every button of every pop-up, menu, ring, talk and Focus target on four phone shapes, no signal, updating, and how often careful and careless players win. Each part can be run by name.
 
 ## What's next: from slice to full game
 
-1. **Your verdict on the feel** of the Words, the roofs and Lord Cinnabar, played on your phone.
+1. **Your verdict on the feel** of the ring, of breaking things, and of Lord Cinnabar: too hard, too easy or about right?
 2. **Chapter Three: Under the Ice.** North, where the haze has frozen solid and there's a light underneath. The third machine.
 3. **What Helm can do** that nobody else can, the way Toggle glides and Wing lifts.
 4. **More to grow into:** weapons that change how you fight, armor to go with outfits, 10 more perks.

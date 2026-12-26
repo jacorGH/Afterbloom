@@ -35,13 +35,14 @@ export function freshState() {
     words: {}, // the Words of the Crown you know, and how strong each is
     word: null, // the one on the button
     splinters: 0, // slivers of the Crown you've picked up
+    finds: 0, // things found in what you've broken since you last rested
     safe: { place: 'shelter', at: 'start' },
     clock: 0.06, // 0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight
     time: 0, // seconds played
     walked: {}, // map squares you've seen, for each place
     found: {},
     tips: {},
-    stats: { kills: 0, falls: 0, unseen: 0, talked: 0, stolen: 0 },
+    stats: { kills: 0, falls: 0, unseen: 0, talked: 0, stolen: 0, smashed: 0 },
   };
 }
 

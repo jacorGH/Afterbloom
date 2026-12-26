@@ -198,6 +198,17 @@ export const LOOT = {
   court3: [['warden-key', 1, 1], ['chips', 20, 20], ['powder', 2, 2]],
   vault: [['chips', 40, 40], ['coil', 3, 3], ['tonic', 2, 2]],
   ante: [['tonic', 2, 2], ['bomb', 2, 2]],
+  // out of things you break. js/world/brittle.js says which
+  b_crate: [['chips', 1, 4, 0.22], ['spring', 1, 1, 0.07], ['cloth', 1, 1, 0.07], ['plate', 1, 1, 0.07], ['powder', 1, 1, 0.05], ['tonic', 1, 1, 0.03]],
+  b_barrel: [['chips', 1, 3, 0.18], ['tonic', 1, 1, 0.07], ['cloth', 1, 1, 0.07], ['meat', 1, 1, 0.03]],
+  b_shelf: [['chips', 1, 3, 0.2], ['glass', 1, 1, 0.12], ['spring', 1, 1, 0.08], ['cloth', 1, 1, 0.08]],
+  b_pot: [['chips', 1, 3, 0.4], ['glass', 1, 1, 0.05]],
+  b_vase: [['chips', 2, 7, 0.45], ['coil', 1, 1, 0.05]],
+  b_sack: [['chips', 1, 2, 0.2], ['noodles', 1, 1, 0.07], ['cloth', 1, 1, 0.2]],
+  b_statue: [['chips', 3, 9, 0.5]],
+  b_crystal: [['glass', 1, 1, 0.6]],
+  b_lantern: [['glass', 1, 1, 0.25]],
+  b_grass: [['chips', 1, 1]],
   // dropped by the fallen
   d_rust: [['chips', 3, 9], ['plate', 0, 1], ['cloth', 0, 1, 0.5], ['tonic', 1, 1, 0.16], ['powder', 1, 1, 0.2]],
   d_hand: [['chips', 6, 13], ['cloth', 0, 1], ['tonic', 1, 1, 0.24], ['lure', 1, 1, 0.12]],

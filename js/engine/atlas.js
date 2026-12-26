@@ -61,7 +61,19 @@ export async function loadArt(step) {
     units[name] = { ...unit, a };
   }
   for (const [name, ids] of Object.entries(u.fx)) effects[name] = centered(list(ids));
+  for (const [name, [sheet, from, to]] of Object.entries(REELS)) effects[name] = centered(list(u.fx[sheet].slice(from, to + 1)));
 }
+
+// some effect sheets hold several little films one after the other. these are the ones to show:
+// name: [sheet, first picture, last picture]
+const REELS = {
+  hit: ['hit', 5, 11],
+  hitblue: ['hitblue', 0, 6],
+  hitred: ['hitred', 0, 6],
+  boom: ['boom', 27, 35],
+  smallboom: ['boom', 38, 46],
+  whiteboom: ['whiteboom', 2, 14],
+};
 
 // some effects were drawn off to one side: this puts their middle where they happen
 function centered(list) {
@@ -70,6 +82,30 @@ function centered(list) {
   const x = Math.round(mid((f) => f.left, (f) => f.left + f.w));
   const y = Math.round(mid((f) => f.top, (f) => f.top + f.h));
   return list.map((f) => f && { ...f, left: f.left - x, top: f.top - y });
+}
+
+// the average color of a picture, 0 to 1. bits that fly off something wear it
+const means = new Map();
+export function meanColor(name) {
+  if (means.has(name)) return means.get(name);
+  const f = props[name];
+  const c = document.createElement('canvas');
+  c.width = f.w;
+  c.height = f.h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(images.props, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+  const d = g.getImageData(0, 0, f.w, f.h).data;
+  const sum = [0, 0, 0];
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    // the dark outline doesn't count
+    if (d[i + 3] < 128 || d[i] + d[i + 1] + d[i + 2] < 120) continue;
+    for (let k = 0; k < 3; k++) sum[k] += d[i + k] / 255;
+    n++;
+  }
+  const mean = sum.map((v) => (n ? v / n : 0.6));
+  means.set(name, mean);
+  return mean;
 }
 
 // cuts one picture out of a sheet for the menus

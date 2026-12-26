@@ -69,6 +69,7 @@ export class Effects {
         p.vy *= -0.3;
         p.vx *= 0.6;
         p.vz *= 0.6;
+        p.spin *= 0.45;
       }
     }
     this.bits = this.bits.filter((p) => p.t < p.life);
@@ -85,7 +86,8 @@ export class Effects {
     for (const p of this.bits) {
       if (p.t < 0) continue;
       const k = p.t / p.life;
-      const s = p.s1 === null ? p.s : p.s + (p.s1 - p.s) * k;
+      let s = p.s1 === null ? p.s : p.s + (p.s1 - p.s) * k;
+      if (p.late) s *= clamp((1 - k) * 4, 0, 1); // stays as it is, then shrinks away
       const a = p.steady ? p.col[3] : p.col[3] * (1 - k);
       const batch = p.kind === 'glow' ? R.glow : p.kind === 'mist' ? R.mist : R.cut;
       batch.push(props[p.frame], p.x, p.y, p.z, {
@@ -186,7 +188,11 @@ export class Effects {
   }
 
   boom(x, z, s = 1, y = this.g.world.at(x, z)) {
-    this.burst('boom', x, y + 0.9 * s, z, { s: 1.35 * s, rate: 2.4 });
+    this.burst('boom', x, y + 0.9 * s, z + 0.2, { s: 1.7 * s, rate: 1.5 });
+    for (let i = 0; i < 4; i++) {
+      const a = rand(0, TAU);
+      this.burst('smallboom', x + Math.cos(a) * s * 1.1, y + rand(0.4, 1.7) * s, z + Math.sin(a) * s * 0.7 + 0.3, { s: rand(1, 1.6) * s, rate: 1.6, wait: 0.1 + i * 0.09 });
+    }
     this.ringAt(x, y, z, [1, 0.7, 0.35], 0.4, 3.4 * s, 0.4);
     this.sparks(x, y + 0.5, z, [1, 0.7, 0.3], 22, 6 * s);
     this.smoke(x, y + 0.6, z, 6, 1.3 * s);
@@ -217,7 +223,7 @@ export class Effects {
       this.mote(c.x + rand(-7, 7), c.z + rand(-7, 5), w.id === 'court' ? [0.6, 0.78, 1] : [0.8, 0.85, 0.95], 0.4);
     }
     for (const s of w.sources) {
-      if (Math.abs(s.x - c.x) > 12 || Math.abs(s.z - c.z) > 14) continue;
+      if (s.gone || Math.abs(s.x - c.x) > 12 || Math.abs(s.z - c.z) > 14) continue;
       this.source(s, dt);
     }
   }

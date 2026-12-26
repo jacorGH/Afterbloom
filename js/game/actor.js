@@ -168,7 +168,7 @@ export class Actor {
     // a hard blow carries you over an edge
     const opt = this.moveOpt;
     if (Math.abs(this.kx) + Math.abs(this.kz) > 3.5) this.moveOpt = { ...opt, falls: true };
-    this.g.world.move(this, this.kx * dt, this.kz * dt);
+    if (this.g.world.move(this, this.kx * dt, this.kz * dt)) this.g.smash.thrown(this);
     this.moveOpt = opt;
     this.kx = ease(this.kx, 0, 9, dt);
     this.kz = ease(this.kz, 0, 9, dt);

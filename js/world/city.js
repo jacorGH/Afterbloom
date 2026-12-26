@@ -129,9 +129,13 @@ export function lanterns(w, x0, z0, y0, x1, z1, y1, n, sag = 0.9) {
     const z = z0 + (z1 - z0) * t;
     const y = y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * sag;
     const big = k % 2 === 0;
-    w.sprite(big ? 'lanternred' : 'lanternsmall', x, z, { y: y - w.at(x, z) - (big ? 1.5 : 1.05), s: 0.9, em: 0.45 });
-    w.hooks.push({ x, y, z, hang: true });
-    if (big) w.lamp(x, y - w.at(x, z) - 0.8, z + 0.3, GLOW, 5.5, 0.85);
+    const low = y - w.at(x, z) - (big ? 1.5 : 1.05);
+    // shoot one down, and it lands on whoever is under it
+    w.piece('lantern', x, z, { r: 0.35, h: big ? 1.5 : 1, up: low, frame: big ? 'lanternred' : 'lanternsmall' }, () => {
+      w.sprite(big ? 'lanternred' : 'lanternsmall', x, z, { y: low, s: 0.9, em: 0.45 });
+      w.hooks.push({ x, y, z, hang: true });
+      if (big) w.lamp(x, y - w.at(x, z) - 0.8, z + 0.3, GLOW, 5.5, 0.85);
+    });
   }
 }
 
@@ -139,22 +143,27 @@ export function lanterns(w, x0, z0, y0, x1, z1, y1, n, sag = 0.9) {
 export function stoneLamp(w, x, z) {
   const y = w.at(x, z);
   const m = w.mesh;
-  m.box(x, y, z, 0.7, 0.24, 0.7, 'stoneplain', {});
-  m.box(x, y + 0.24, z, 0.26, 0.76, 0.26, 'stoneplain', {});
-  m.box(x, y + 1, z, 0.54, 0.46, 0.54, 'glowwarm', {});
-  m.box(x, y + 1.46, z, 0.9, 0.2, 0.9, 'stoneplain', {});
-  w.block(x, z, 0.36, false, 1.66);
-  w.hooks.push({ x, y: y + 1.66, z });
-  w.lamp(x, 1.4, z + 0.5, GLOW, 5, 0.9);
+  w.piece('stonelamp', x, z, { r: 0.42, h: 1.66 }, () => {
+    m.box(x, y, z, 0.7, 0.24, 0.7, 'stoneplain', {});
+    m.box(x, y + 0.24, z, 0.26, 0.76, 0.26, 'stoneplain', {});
+    m.box(x, y + 1, z, 0.54, 0.46, 0.54, 'glowwarm', {});
+    m.box(x, y + 1.46, z, 0.9, 0.2, 0.9, 'stoneplain', {});
+    w.block(x, z, 0.36, false, 1.66);
+    w.hooks.push({ x, y: y + 1.66, z });
+    w.lamp(x, 1.4, z + 0.5, GLOW, 5, 0.9);
+  });
 }
 
 // a market stall under a striped cloth. good to eat at, better to bounce on
 export function stall(w, x, z, W = 3, o = {}) {
   const y = w.at(x, z);
   const m = w.mesh;
-  m.box(x, y, z, W, 0.92, 0.9, { all: o.wood || 'lacquer', top: 'counter' }, {});
-  w.solidBox(x, z, W, 0.9, false, 0.92);
-  m.slope(x, y, z - 0.2, W + 0.6, 2.2, 2, 2.6, o.cloth || 'awning');
-  w.deck(x, y + 2.3, z - 0.2, W + 0.6, 2.2, { rise: 0.6, ridge: 'south', bounce: 1 });
-  for (const s of [-1, 1]) m.box(x + s * (W / 2 + 0.1), y, z + 0.7, 0.12, 2, 0.12, 'beam', {});
+  const tint = o.cloth === 'tentsilk' ? [0.72, 0.5, 0.86] : [0.95, 0.42, 0.42];
+  w.piece('stall', x, z, { W: W + 0.3, D: 0.9, r: W / 2, h: 2.4, tint }, () => {
+    m.box(x, y, z, W, 0.92, 0.9, { all: o.wood || 'lacquer', top: 'counter' }, {});
+    w.solidBox(x, z, W, 0.9, false, 0.92);
+    m.slope(x, y, z - 0.2, W + 0.6, 2.2, 2, 2.6, o.cloth || 'awning');
+    w.deck(x, y + 2.3, z - 0.2, W + 0.6, 2.2, { rise: 0.6, ridge: 'south', bounce: 1 });
+    for (const s of [-1, 1]) m.box(x + s * (W / 2 + 0.1), y, z + 0.7, 0.12, 2, 0.12, 'beam', {});
+  });
 }

@@ -105,6 +105,7 @@ export class Range {
     g.foes = [];
     g.trial = false;
     g.ui.boss(null);
+    g.smash.tidy(true);
     this.set = set;
     set[1].forEach((type, i) => {
       const n = set[1].length;

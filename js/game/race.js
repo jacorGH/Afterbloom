@@ -47,6 +47,7 @@ export class Race {
     const g = this.g;
     const run = RUNS[id];
     const w = g.world;
+    g.smash.tidy(true); // the way is always the same
     this.on = { id, run, i: 0, t: 0, wait: 3, rings: run.rings.map(([x, z, up, y]) => ({ x, z, y: y ?? w.floor(x, z) + up })) };
     this.box = $('#race');
     this.box.classList.remove('hidden');

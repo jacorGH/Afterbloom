@@ -20,6 +20,7 @@ import { Warden } from './warden.js';
 import { Cinnabar } from './cinnabar.js';
 import { Person, Friend, FRIENDS } from './friends.js';
 import { Combat } from './combat.js';
+import { Smash } from './smash.js';
 import { Effects } from './effects.js';
 import { Aim } from './focus.js';
 import { Tips } from './tips.js';
@@ -54,6 +55,7 @@ export class Game {
     this.sound = new Sound();
     this.fx = new Effects(this);
     this.combat = new Combat(this);
+    this.smash = new Smash(this);
     this.aim = new Aim(this);
     this.tips = new Tips(this);
     this.sky = new Sky();
@@ -198,6 +200,7 @@ export class Game {
     this.race.stop();
     if (this.world?.deckBins) this.words.clear();
     this.combat.clear();
+    this.smash.clear();
     this.aim.on = this.aim.firing = false;
     this.aim.seen = null;
     this.trial = false;
@@ -356,6 +359,7 @@ export class Game {
     for (const f of this.friends) f.update(dt);
     for (const p of this.people) p.update(this.mode === 'talk' ? dt : dt);
     this.combat.update(dt);
+    this.smash.update(dt);
     for (const t of this.tracers) {
       t.t += dt / t.time;
       if (t.t >= 1 && !t.landed) {
@@ -1068,7 +1072,7 @@ export class Game {
   chips(n) {
     const s = this.state;
     s.chips = Math.max(0, s.chips + n);
-    if (n > 0) this.ui.toast(`${n} chips`, 'i_chips', 'item');
+    if (n > 0) this.ui.toast(`${n} chip${n === 1 ? '' : 's'}`, 'i_chips', 'item');
     this.sound.play('gold', { gap: 0.15 });
   }
 
@@ -1201,6 +1205,7 @@ export class Game {
       s.hp = 9999;
       for (const [k, type] of Object.entries(s.dead)) if (COMES_BACK.has(type)) delete s.dead[k];
       if (s.flags.houseHostile) delete s.flags.houseHostile;
+      s.finds = Math.max(0, (s.finds || 0) - 12);
       const at = { x: this.hero.x, z: this.hero.z };
       this.blown = false;
       this.enter(this.place, at);
@@ -1316,6 +1321,15 @@ export class Game {
       // further back when you're high up, so you can see where you might land
       if (legs.gliding || legs.grip) zoom *= 1.08 + clamp(legs.height / 26, 0, 0.22);
       else if (this.world.outdoors && !this.fighting) zoom *= 1 + clamp((h.y - this.world.at(h.x, h.z)) / 30, 0, 0.14);
+    }
+    // the ring menu turns around you, so you're moved to where it has room
+    if (this.ui.ring.on) {
+      const at = this.ui.ring.middle();
+      const high = window.innerHeight;
+      const unit = high / (2 * v.dist * c.dist * Math.tan(base.fov / 2)); // pixels to one step
+      x = h.x + (window.innerWidth / 2 - at.x) / unit;
+      z = h.z;
+      up = ((at.y + unit * 0.25) * 2) / high - 1;
     }
     const pace = this.mode === 'focus' || this.aim.firing ? 9 : this.mode === 'talk' ? 5 : CAMERA.follow;
     c.x = ease(c.x, x, pace, dt);
@@ -1450,6 +1464,7 @@ export class Game {
     for (const p of this.people) p.draw(R);
     for (const f of this.foes) f.draw(R);
     this.combat.draw(R);
+    this.smash.draw(R);
     this.drawTracers(R);
     this.uses.draw(R);
     this.race.draw(R);
@@ -1485,6 +1500,7 @@ export class Game {
     const dark = this.sky.dark;
     const list = [];
     for (const l of this.world.lamps) {
+      if (l.gone) continue;
       const d = Math.hypot(l.x - c.x, l.z - (c.z - 2));
       if (d > 19 + l.rad) continue;
       let i = l.i;

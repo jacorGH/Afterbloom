@@ -40,6 +40,7 @@ export const stair = {
     strings(w);
     plants(w);
     treasure(w);
+    w.clutter(() => clutter(w));
     w.closed = [{ x: 1, z: 2, w: 98, d: 42.6, faction: 'hand', guests: true }]; // the palace grounds: invitation only
     w.barks.push(
       { id: 'stairfoot', x: 36, z: 112, w: 28, d: 18 },
@@ -49,6 +50,48 @@ export const stair = {
     );
   },
 };
+
+// ------------------------------------------------------------- things that are only waiting to be broken
+function clutter(w) {
+  K.barrel(w, 39.4, 118.4);
+  K.crate(w, 38.4, 121.2, 0.9, 0.3);
+  // the market
+  K.pots(w, 21.8, 105, 3, ['pot1', 'pot2', 'pot1']);
+  K.pots(w, 33.4, 105, 3, ['pot2', 'pot1', 'pot3']);
+  K.pots(w, 56.8, 104.6, 3, ['pot3', 'pot2', 'pot1']);
+  K.pots(w, 77, 103.8, 3, ['pot1', 'pot2', 'pot3']);
+  K.barrel(w, 24.8, 105.6, true); // fireworks
+  K.barrel(w, 72.4, 104.4, true);
+  K.crates(w, 80.4, 105.8);
+  K.pots(w, 31.4, 96, 2, ['pot3', 'pot2']);
+  K.barrel(w, 67.8, 96);
+  K.barrel(w, 68.6, 96.4);
+  K.pots(w, 9.4, 94.2, 3, ['pot2', 'pot1', 'pot1']);
+  K.crates(w, 21.6, 94.2);
+  K.pots(w, 74.8, 94.4, 3, ['pot1', 'pot3', 'pot2']);
+  // the middle steps
+  K.pots(w, 26.2, 79.8, 3, ['pot2', 'pot1', 'pot1']);
+  K.barrel(w, 22.6, 77);
+  K.barrel(w, 38.4, 75.6, true);
+  K.pots(w, 29.6, 74.6, 2, ['pot3', 'pot2']);
+  K.pots(w, 63.2, 75.4, 3, ['pot1', 'pot2', 'pot1']);
+  K.vase(w, 82.6, 75.6, 'pot3');
+  K.vase(w, 89.6, 75.6, 'pot3');
+  K.barrel(w, 88.6, 84.6, true); // near enough to a wall that has had enough
+  // the high street
+  K.pots(w, 12.8, 55.8, 3, ['pot1', 'pot2', 'pot1']);
+  K.crates(w, 18.4, 55.8);
+  K.pots(w, 37.4, 57.4, 2, ['pot2', 'pot3']);
+  K.pots(w, 62, 57.4, 3, ['pot1', 'pot1', 'pot2']);
+  K.pots(w, 69.4, 57.4, 2, ['pot3', 'pot1']);
+  K.barrel(w, 75.6, 55.6, true);
+  K.pots(w, 87.6, 56, 3, ['pot2', 'pot1', 'pot1']);
+  // the palace grounds
+  K.vase(w, 41.6, 21.4, 'pot3');
+  K.vase(w, 58.4, 21.4, 'pot3');
+  K.barrel(w, 70.8, 28.2, true);
+  K.barrel(w, 93, 35.6);
+}
 
 // ------------------------------------------------------------- the mountain
 function land(w) {

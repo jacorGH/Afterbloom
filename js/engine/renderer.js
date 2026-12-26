@@ -96,6 +96,14 @@ export class SpriteBatch {
     this.n++;
   }
 
+  // shows or hides one sprite of a batch that never moves
+  part(n, on) {
+    const gl = this.gl;
+    const size = 4 * SPRITE_FLOATS;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
+    gl.bufferSubData(gl.ARRAY_BUFFER, n * size * 4, on ? this.f : NO_SPRITE, on ? n * size : 0, size);
+  }
+
   upload() {
     if (!this.n) return;
     const gl = this.gl;
@@ -112,6 +120,7 @@ export class SpriteBatch {
 }
 const NONE = {};
 const WHITE = [1, 1, 1, 1];
+const NO_SPRITE = new Float32Array(4 * SPRITE_FLOATS);
 
 class Mesh {
   constructor(gl) {
@@ -141,6 +150,16 @@ class Mesh {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, usage);
     gl.bindVertexArray(null);
     this.count = idx.length;
+    this.idx = idx;
+  }
+
+  // shows or hides the triangles from index a to index b
+  part(a, b, on) {
+    if (b <= a) return;
+    const gl = this.gl;
+    gl.bindVertexArray(this.vao);
+    gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, a * 4, on ? this.idx.subarray(a, b) : new Uint32Array(b - a));
+    gl.bindVertexArray(null);
   }
 
   draw() {
@@ -237,6 +256,16 @@ export class Renderer {
       this.skyTex = textureFromImage(this.gl, im, true);
     };
     im.src = `./assets/scenes/${name}.webp`;
+  }
+
+  // something was smashed, or somebody put it back
+  showPiece(p, on) {
+    this.built.part(p.mesh[0], p.mesh[1], on);
+    for (const d of p.decor) this.showSprite(d, on);
+  }
+
+  showSprite(d, on) {
+    if (d.slot !== undefined) this.still.part(d.slot, on);
   }
 
   setMoving(mesh) {

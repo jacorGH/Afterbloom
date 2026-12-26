@@ -36,6 +36,7 @@ export const reach = {
     hollows(w);
     highPlaces(w);
     plants(w);
+    w.clutter(() => clutter(w));
     w.barks.push(
       { id: 'town', x: 18, z: 62, w: 24, d: 16 },
       { id: 'camp', x: 74, z: 40, w: 18, d: 9 },
@@ -568,6 +569,60 @@ function highPlaces(w) {
     [24.6, 101.8], [68.6, 104], [34.4, 15], // odds and ends
   ];
   spots.forEach(([x, z, y], k) => K.splinter(w, `reach${k}`, x, z, { y }));
+}
+
+// ------------------------------------------------------------- things that are only waiting to be broken
+function clutter(w) {
+  // round the shelter: the first ones you meet
+  K.barrel(w, 53.8, 114.6);
+  K.barrel(w, 54.6, 114.1);
+  K.crate(w, 53.7, 115.7, 0.85, 0.3);
+  // Lowlight: pots by every door
+  K.pots(w, 14.8, 63.5, 3);
+  K.pots(w, 20.2, 63.5, 2, ['pot2', 'pot1']);
+  K.pots(w, 25.4, 63.5, 3, ['pot1', 'pot1', 'pot2']);
+  K.barrel(w, 31.6, 63.6);
+  K.barrel(w, 32.4, 64);
+  K.pots(w, 35.8, 64.2, 3, ['pot2', 'pot1', 'pot2']);
+  K.barrel(w, 42.8, 66.2, true);
+  K.pots(w, 14.6, 82.5, 2);
+  K.pots(w, 20.6, 82.6, 3, ['pot1', 'pot2', 'pot1']);
+  K.pots(w, 34.8, 84.6, 3);
+  K.crate(w, 32.8, 84.5, 0.9, 0.2);
+  K.bench(w, 25.4, 75.6, 1.8);
+  K.bench(w, 31.4, 75.6, 1.8);
+  // the Order camp keeps things tidy. so far
+  K.barrel(w, 77.4, 42.2);
+  K.barrel(w, 94.4, 41, true);
+  K.barrel(w, 73.6, 26.6, true);
+  K.fence(w, [[86.6, 42.6], [91.4, 42.6]]);
+  w.sprite('target', 85.6, 30.4, { r: 0.4 });
+  w.sprite('target', 77.4, 38.2, { r: 0.4 });
+  // Rustjacks don't
+  K.barrel(w, 88, 79.2, true);
+  K.barrel(w, 99.2, 90, true);
+  K.barrel(w, 100, 90.6, true);
+  K.crate(w, 101.8, 91, 0.9, 0.3);
+  K.crate(w, 96, 80.8, 0.9, 0.3);
+  K.pots(w, 97.4, 91.4, 2, ['pot1', 'pot1']);
+  K.stool(w, 95.8, 84.6);
+  K.stool(w, 99.4, 85);
+  K.fence(w, [[90.2, 85.8], [93, 85]]);
+  K.barrel(w, 69.6, 83.4);
+  K.barrel(w, 77, 84, true);
+  w.sprite('sack', 73.6, 86.2, { r: 0.3 });
+  // a broker's good things
+  K.vase(w, 74.4, 102.8, 'pot3', 'plankwall');
+  K.vase(w, 83.4, 103.2, 'pot2', 'plankwall');
+  K.crates(w, 84.6, 100.6);
+  // by the fires
+  K.barrel(w, 60.8, 93);
+  K.crate(w, 61.6, 92.3, 0.85, 0.2);
+  K.crates(w, 52.6, 44.4);
+  K.pots(w, 52.6, 40.6, 2);
+  K.barrel(w, 60.6, 41.4);
+  // a third way through a bricked-up wall, for people without firepots or manners
+  K.barrel(w, 45.4, 52.9, true);
 }
 
 // ------------------------------------------------------------- everything that grows

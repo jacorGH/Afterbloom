@@ -4,6 +4,7 @@ import { props, tiles, PX } from '../engine/atlas.js';
 import { MESH_FLOATS } from '../engine/renderer.js';
 import { clamp, lerp, rng } from '../engine/math.js';
 import { MeshBuilder } from './mesh.js';
+import { BRITTLE, STANDING, GRASS } from './brittle.js';
 
 // ground whose edges stay straight. everything else frays into its neighbor
 const NEAT = new Set(['pave', 'planks', 'rust', 'deck', 'grate', 'tilefloor', 'hazard', 'court', 'courtgold', 'carpet', 'dark']);
@@ -11,6 +12,7 @@ export const WATER = -0.42;
 export const STEP = 0.46; // you walk up this much without jumping
 const FLOAT = 0.8; // how deep a swimmer sits in the water
 const NOTHING = -Infinity;
+const PARTS = ['round', 'decks', 'hooks', 'lamps', 'sources', 'decor']; // what a breakable thing can be made of
 
 export class World {
   constructor(def) {
@@ -49,6 +51,8 @@ export class World {
     this.rooms = []; // roofed spaces that open up when you step in
     this.veils = []; // gates and walls that fade while they're between you and the camera
     this.moving = []; // meshes that change: doors, lids, switches
+    this.pieces = []; // what can be smashed. js/world/brittle.js says how
+    this.grass = new Map(); // what a blade mows down, in 4 x 4 bins
     this.rnd = rng(def.seed || 7);
     this.cliffTile = tiles[def.cliff || 'cliff'];
     this.fill(def.ground || 'dust');
@@ -568,15 +572,103 @@ export class World {
   }
 
   sprite(name, x, z, o = {}) {
+    if (!this.making && STANDING[name] && this.in(Math.floor(x), Math.floor(z))) {
+      let d;
+      const f = props[name];
+      const high = f ? (-f.top / PX) * (o.s || 1) * 0.9 : 1;
+      this.piece(STANDING[name], x, z, { r: Math.max(0.3, o.r || 0), h: high, up: o.y || 0, frame: name }, () => (d = this.sprite(name, x, z, o)));
+      return d;
+    }
     const d = { frame: name, x, z, s: 1, ...o };
     this.decor.push(d);
+    if (GRASS.has(name)) this.sow(d);
     if (o.r) {
       const f = props[name];
       const h = f ? (-f.top / PX) * d.s * (name.includes('tree') ? 0.8 : 0.9) : 2;
-      const b = this.block(x, z, o.r, o.tall ?? o.r > 0.45, o.h ?? h);
+      const b = this.block(x, z, o.r, o.tall ?? o.r > 0.45, o.high ?? o.h ?? h);
       if (/^(rock|stone)/.test(name)) b.dome = h * 0.3;
+      if (/^(tree|cherry)/.test(name)) b.leaves = name.startsWith('cherry') ? [1, 0.62, 0.74] : [0.85, 0.3, 0.38];
     }
     return d;
+  }
+
+  sow(d) {
+    const k = (Math.floor(d.z) >> 2) * 512 + (Math.floor(d.x) >> 2);
+    if (!this.grass.has(k)) this.grass.set(k, []);
+    this.grass.get(k).push(d);
+  }
+
+  // no grass under something you've just put down
+  weed(x, z, r) {
+    const under = (d) => (GRASS.has(d.frame) || d.frame === 'leaves') && Math.hypot(d.x - x, d.z - z) < r;
+    this.decor = this.decor.filter((d) => !under(d));
+    for (const [k, list] of this.grass) if (list.some(under)) this.grass.set(k, list.filter((d) => !under(d)));
+  }
+
+  // put down after everything else, so that nothing that grows has to move
+  clutter(fn) {
+    const n = this.pieces.length;
+    fn();
+    for (const p of this.pieces.slice(n)) {
+      p.late = true;
+      this.weed(p.x, p.z, p.r + 0.25);
+    }
+  }
+
+  // ------------------------------------------------------------- things you can smash
+  // make() builds it the usual way. whatever that adds to the world is remembered,
+  // and goes when it breaks. o: r how wide, h how high, on: the piece it stands on
+  piece(kind, x, z, o, make) {
+    const from = PARTS.map((k) => this[k].length);
+    const first = this.mesh.i.length;
+    const within = this.making; // a piece inside a piece is all one
+    this.making = true;
+    make();
+    this.making = within;
+    if (within) return null;
+    const p = { kind, rule: BRITTLE[kind], x, z, y: this.at(x, z), r: 0.5, h: 0.9, hurt: 0, gone: false, ...o };
+    PARTS.forEach((k, j) => (p[k] = this[k].slice(from[j])));
+    p.mesh = [first, this.mesh.i.length];
+    for (const b of p.round) b.piece = p;
+    this.pieces.push(p);
+    return p;
+  }
+
+  // nothing of it is in the way any more
+  takeAway(p) {
+    p.gone = true;
+    for (const b of p.round) b.gone = true;
+    for (const d of p.decks) this.dropDeck(d);
+    for (const k of [...p.hooks, ...p.lamps, ...p.sources]) k.gone = true;
+    this.recount(p);
+  }
+
+  putBack(p) {
+    p.gone = false;
+    p.hurt = 0;
+    p.lit = 0;
+    for (const b of p.round) b.gone = false;
+    for (const d of p.decks) {
+      this.decks.push(d);
+      this.binDeck(d);
+    }
+    for (const k of [...p.hooks, ...p.lamps, ...p.sources]) k.gone = false;
+    this.recount(p);
+  }
+
+  // path finding: what still stands where it was
+  recount(p) {
+    const still = new Set();
+    for (const o of p.round) {
+      for (let z = Math.floor(o.z - o.r - 0.1); z <= o.z + o.r + 0.1; z++) {
+        for (let x = Math.floor(o.x - o.r - 0.1); x <= o.x + o.r + 0.1; x++) {
+          if (!this.in(x, z)) continue;
+          this.busy[this.i(x, z)] = 0;
+          for (const q of this.near(x + 0.5, z + 0.5)) if (!q.gone && !q.roams) still.add(q);
+        }
+      }
+    }
+    for (const q of still) this.occupy(q);
   }
 
   // an invisible round obstacle, h high. you can jump over it, climb it and stand on it
@@ -705,6 +797,7 @@ export class World {
         }
       }
     }
+    for (const p of this.pieces) p.y = this.at(p.x, p.z) + (p.up || 0);
     for (const o of this.round) this.occupy(o);
     for (const d of this.decks) if (d.full) this.fillCells(d);
     this.makeMap();
@@ -822,6 +915,7 @@ export class World {
     for (const d of this.decor) {
       const f = props[d.frame];
       if (!f) throw new Error(`No picture called ${d.frame}`);
+      d.slot = batch.n;
       batch.push(f, d.x, this.at(d.x, d.z) + (d.y || 0), d.z, d);
     }
   }

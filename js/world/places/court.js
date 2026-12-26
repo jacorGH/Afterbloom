@@ -54,9 +54,23 @@ export const court = {
     machine(w);
     antechamber(w);
     courtroom(w);
+    w.clutter(() => clutter(w));
     w.barks.push({ id: 'court', x: 5, z: 60, w: 30, d: 14 });
   },
 };
+
+// where people used to wait to be heard
+function clutter(w) {
+  K.bench(w, 22.6, 58.6, 2);
+  K.bench(w, 31, 58.6, 2);
+  K.vase(w, 17, 46, 'pot2', 'courtstone');
+  K.vase(w, 36, 46, 'pot2', 'courtstone');
+  K.pots(w, 21.4, 72.2, 2, ['pot1', 'pot2']);
+  K.bench(w, 24, 41.2, 1.8);
+  K.stool(w, 21.8, 40.6);
+  K.crate(w, 49.2, 53.6, 0.9, 0.2);
+  K.pots(w, 5, 53.4, 2, ['pot2', 'pot1']);
+}
 
 function floorOf(x, z, c) {
   const runner = x >= 25 && x <= 27;
@@ -76,8 +90,12 @@ function floorOf(x, z, c) {
 function column(w, x, z) {
   const m = w.mesh;
   m.box(x, 0, z, 1.3, 0.4, 1.3, 'brass', {});
-  m.tube(x, 0.4, z, 0.48, 3, 'courtstone', 'brass', 10, 0.9);
-  w.block(x, z, 0.62, true);
+  w.block(x, z, 0.62, false, 0.4);
+  // BREAK brings it down. so does the Warden, given time
+  w.piece('column', x, z, { r: 0.55, h: 3, up: 0.4 }, () => {
+    m.tube(x, 0.4, z, 0.48, 3, 'courtstone', 'brass', 10, 0.9);
+    w.block(x, z, 0.62, true);
+  });
 }
 
 function gate(w) {

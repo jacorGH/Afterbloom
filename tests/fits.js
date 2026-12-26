@@ -76,6 +76,46 @@
     clear();
   }
 
+  // the ring: every piece of every ring at the top once, with nothing on top of anything else
+  async function ring() {
+    const cross = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const box = (s) => document.querySelector(s).getBoundingClientRect();
+    for (const [place, x, z] of [['reach', 28, 74], ['reach', 2, 60], ['reach', 60, 126], ['court', 9, 50], ['range', 20, 27]]) {
+      R.place(place, x, z);
+      const s = g.state;
+      s.words = { rise: 1, hold: 2, come: 3 };
+      s.word = 'hold';
+      s.outfits = ['coat', 'plate', 'rags', 'silks', 'kiri'];
+      s.inv.noodles = 2;
+      s.picks = 2;
+      g.hero.hp = 40;
+      for (const [k, stage] of Object.entries({ saw: 'claim', quiet: 'west', five: 'cell', verdict: 'find', words: 'west', moon: 'glass', wolf: 'look', hand: 'offer', pledges: 'find' })) s.quests[k] = { stage, done: false };
+      R.closeAll();
+      g.draw();
+      ui.ring.open();
+      let top = null;
+      for (let r = 0; r < ui.ring.rings.length; r++) {
+        for (let i = 0; i < ui.ring.items.length; i++) {
+          for (let k = 0; k < 40; k++) {
+            R.step(0.05);
+            if (k % 13 === 12) g.draw();
+          }
+          const what = `${place}: ${ui.ring.at}, ${ui.ring.items[ui.ring.sel].id}`;
+          look(what, '#ring .bead:not([style*="opacity: 0.000"]), #ring .btn, .which button, .spin, .corner');
+          const info = box('.ringinfo');
+          for (const q of ['.which', '.beadname', '.spin.next', '.corner.gear', '.corner.shut']) if (cross(info, box(q))) wrong.push(`${what}: ${q} is under the panel`);
+          for (const q of ['.corner.gear', '.corner.shut']) if (cross(box('.beadname'), box(q))) wrong.push(`${what}: the name is under ${q}`);
+          for (const q of ['.beadname', '.which']) if (!inside(box(q))) wrong.push(`${what}: ${q} is off the screen`);
+          if (ui.ring.info.scrollHeight > ui.ring.info.clientHeight + 1) wrong.push(`${what}: the words don't fit the panel`);
+          top = Math.min(top ?? 1e9, ui.ring.cy);
+          ui.ring.turn(1);
+        }
+        ui.ring.change(1);
+      }
+      ui.ring.close();
+    }
+  }
+
   async function menus() {
     for (const tab of ['pack', 'outfits', 'skills', 'journal', 'map', 'settings', 'howto', 'copy', 'bench', 'shop']) {
       ui.sheet.open(tab, tab === 'shop' ? 'barley' : undefined);
@@ -163,7 +203,7 @@
   R.fits = async () => {
     wrong = [];
     g.quietTips = true;
-    for (const part of [title, popups, menus, talks, pages, aims]) await part();
+    for (const part of [title, popups, ring, menus, talks, pages, aims]) await part();
     g.quietTips = false;
     return [...new Set(wrong)];
   };

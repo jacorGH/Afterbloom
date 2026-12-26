@@ -116,56 +116,116 @@
 #ring {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle, #150f26d0 10%, #150f2690 60%, #150f26c0);
+  padding: var(--top) var(--right) var(--low) var(--left);
+  overflow: hidden;
+  touch-action: none;
+  background: radial-gradient(circle at var(--cx, 50%) var(--cy, 45%), #150f2633, #150f2699 170px, #150f26cc 80%);
 }
-.ringmid {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 150px;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  line-height: 1.15;
+#ring button, #ring .panel { touch-action: none; }
+/* what you play with steps aside. your health stays */
+.ringing #pad, .ringing #goal, .ringing #mini, .ringing #btnRing, .ringing #race,
+.ringing #boss, .ringing #stack, .ringing #range { visibility: hidden; }
+.hoop, .bead, .beadname, .spin, .which { position: absolute; left: 0; top: 0; will-change: transform; }
+.hoop {
+  width: 200px;
+  height: 200px;
+  margin: -100px;
+  border: 2px solid #ffd79a66;
+  border-radius: 50%;
+  box-shadow: 0 0 22px #ffd79a40, inset 0 0 22px #ffd79a30;
+  pointer-events: none;
 }
-.ringmid strong { display: block; font: 500 27px/1 'Grenze Gotisch', serif; color: var(--gold); }
-.ringmid span { display: block; font-size: 16px; color: var(--dim); }
-.petal {
-  position: absolute;
-  width: 82px;
-  height: 88px;
-  margin: -44px -41px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 16px;
-  font-weight: 600;
-  text-shadow: 0 1px 3px #000;
-  animation: petal 0.2s ease-out backwards;
-}
-@keyframes petal { from { left: 50%; top: 50%; opacity: 0; } }
-.petal i {
-  position: relative;
-  width: 62px;
-  height: 62px;
-  border: 12px solid;
-  border-image: url('../assets/art/btn.png') 48 fill / 12px;
+.beads { position: absolute; inset: 0; pointer-events: none; }
+.bead {
+  width: 58px;
+  height: 58px;
+  margin: -29px;
+  border: 11px solid;
+  border-image: url('../assets/art/btn.png') 48 fill / 11px;
   color: var(--cream);
+  pointer-events: auto;
 }
-.petal img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
-.petal u {
+.bead i { display: block; width: calc(100% + 10px); height: calc(100% + 10px); margin: -5px; }
+.bead svg { padding: 5px; }
+.bead img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.bead.used { border-image-source: url('../assets/art/slot-on.png'); }
+.bead.top { filter: brightness(1.12) drop-shadow(0 0 9px #ffd79acc); }
+.bead.off i { opacity: 0.4; }
+.bead u {
   position: absolute;
-  right: -14px;
-  top: -14px;
+  right: -15px;
+  top: -15px;
   min-width: 24px;
   padding: 0 5px;
-  font: 600 15px/24px 'Grenze', serif;
+  font: 600 16px/24px 'Grenze', serif;
   text-decoration: none;
   text-align: center;
   color: #2a1020;
   background: var(--gold);
   border-radius: 12px;
 }
-.petal.off { opacity: 0.45; }
+.beadname {
+  width: max-content;
+  margin: -21px 0 0;
+  translate: -50% 0;
+  padding: 3px 16px 5px;
+  font: 500 28px/34px 'Grenze Gotisch', serif;
+  color: var(--gold);
+  white-space: nowrap;
+  background: #150f26e0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  pointer-events: none;
+}
+.spin { width: 46px; height: 58px; margin: -29px -23px; padding: 18px 12px; color: var(--gold); }
+.which {
+  display: flex;
+  align-items: center;
+  width: 226px;
+  height: 48px;
+  margin: -24px -113px;
+  background: #150f26e0;
+  border: 1px solid var(--line);
+  border-radius: 25px;
+}
+.which button { flex: none; width: 52px; height: 48px; padding: 13px 15px; color: var(--gold); }
+.which button:first-child svg { transform: rotate(180deg); }
+.which span { flex: 1; text-align: center; line-height: 1; }
+.which b { display: block; font: 600 20px/24px 'Grenze', serif; }
+.which i { display: flex; justify-content: center; gap: 6px; height: 6px; margin-top: 2px; }
+.which u { width: 6px; height: 6px; border-radius: 50%; background: #6d5a90; }
+.which u.on { background: var(--gold); }
+.which u.news { background: var(--teal); box-shadow: 0 0 5px var(--teal); }
+.spin:active, .which button:active, .corner:active { color: var(--cream); }
+.ringinfo {
+  position: absolute;
+  left: 50%;
+  bottom: calc(8px + var(--low));
+  width: min(97vw, 460px);
+  min-height: 178px;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+}
+.ringinfo .say { font-size: 18.5px; line-height: 1.22; text-wrap: pretty; }
+.ringinfo .extra { margin: 3px 0 8px; font-size: 16.5px; line-height: 1.2; color: var(--teal); text-wrap: pretty; }
+.ringinfo .extra .pip { margin: 0 5px 0 3px; }
+.acts { display: flex; gap: 6px; margin-top: auto; }
+.acts .btn { flex: 1 1 0; }
+.corner { position: absolute; top: calc(6px + var(--top)); width: 48px; height: 48px; padding: 12px; color: var(--dim); }
+.corner.shut { right: calc(6px + var(--right)); padding: 13px; color: var(--cream); }
+.corner.gear { right: calc(58px + var(--right)); }
+.side .ringinfo {
+  left: auto;
+  right: calc(10px + var(--right));
+  top: calc(50% + 22px);
+  bottom: auto;
+  width: min(39vw, 350px);
+  min-height: 210px;
+  translate: 0 -50%;
+}
+.side .acts { flex-wrap: wrap; }
+.side .acts .btn { flex-basis: 45%; }
 
 /* ------------------------------------------------------------- the big sheet: pack, skills, map */
 #sheet, #reader {

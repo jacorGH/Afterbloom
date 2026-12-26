@@ -54,6 +54,7 @@ export const house = {
     her(w);
     kitchen(w);
     cellar(w);
+    w.clutter(() => clutter(w));
     w.closed = [
       { x: 16, z: 32, w: 28, d: 32, faction: 'hand', guests: true },
       { x: 14, z: 54, w: 24, d: 10, faction: 'hand', guests: true },
@@ -68,6 +69,26 @@ export const house = {
   },
   tick: listen,
 };
+
+// everything in this house is two hundred years old and irreplaceable
+function clutter(w) {
+  K.vase(w, 24, 61, 'pot3');
+  K.vase(w, 36, 61, 'pot3');
+  K.vase(w, 36, 56.6, 'pot2');
+  for (const [x, z] of [[16.9, 37.4], [16.9, 46.4], [43.1, 35.6], [43.1, 43]]) K.vase(w, x, z, 'pot3');
+  K.table(w, 18.8, 42.4, 1.3, 0.8);
+  K.stool(w, 17.8, 43);
+  K.stool(w, 19.8, 43.1);
+  K.table(w, 41.8, 37.2, 1.3, 0.8);
+  K.stool(w, 40.8, 37.8);
+  K.stool(w, 42.8, 37.9);
+  for (const x of [15, 21.4, 39.4, 50.6]) K.vase(w, x, 22.7, x % 2 > 1 ? 'pot2' : 'pot3');
+  K.pots(w, 54.2, 43.2, 2, ['pot1', 'pot1']);
+  K.pots(w, 54.4, 35, 2, ['pot1', 'pot2']);
+  K.vase(w, 51.4, 18.3, 'pot2');
+  K.barrel(w, 56.2, 57.4, true); // for the midnight fireworks
+  K.barrel(w, 56.3, 58.5, true);
+}
 
 function floorOf(x, z, c) {
   if (c === 'x') return 'rubble';
@@ -86,8 +107,11 @@ function floorOf(x, z, c) {
 
 function post(w, x, z, h = 4.2) {
   w.mesh.box(x, 0, z, 0.9, 0.4, 0.9, 'goldtrim', {});
-  w.mesh.tube(x, 0.4, z, 0.3, h, 'lacquer', 'goldtrim', 10, 0.94);
-  w.block(x, z, 0.42, true, h);
+  w.block(x, z, 0.42, false, 0.4);
+  w.piece('pillar', x, z, { r: 0.4, h: 3, up: 0.4 }, () => {
+    w.mesh.tube(x, 0.4, z, 0.3, h, 'lacquer', 'goldtrim', 10, 0.94);
+    w.block(x, z, 0.42, true, h);
+  });
 }
 
 // ------------------------------------------------------------- downstairs

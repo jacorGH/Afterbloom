@@ -27,6 +27,7 @@ export class Aim {
   }
 
   partsOf(f) {
+    if (f.piece) return { head: { name: 'Shoot it', odds: 0.98, dmg: 1, at: 0.5, side: 0, does: null, say: f.piece.rule.fire ? 'It takes the neighbors along' : 'It comes down burning' } };
     if (f.type.still) return { head: { name: 'Lens', odds: 0.98, dmg: 3, at: 0.5, side: 0, does: null, say: 'It’s not going anywhere' } };
     return PARTS[f.type.kind];
   }
@@ -42,6 +43,8 @@ export class Aim {
     this.list = g.foes
       .filter((f) => !f.dead && dist(h, f) < FOCUS.range + (f.type.still ? 3 : 0) && g.sees(h, f))
       .sort((a, b) => (b.mood === 'fight') - (a.mood === 'fight') || dist(h, a) - dist(h, b));
+    // red barrels, and lanterns over somebody's head
+    this.list.push(...g.smash.marks(FOCUS.range));
     if (!this.list.length) {
       g.ui.toast('Nobody in sight.', 'i_pistol');
       g.sound.play('ui_error');
@@ -200,7 +203,8 @@ export class Aim {
         g.fx.sparks(to.x, to.y, to.z, [0.5, 0.9, 0.9], 4, 2);
         g.noise(foe.x, foe.z, 6, 0.8);
         if (foe.mood !== 'fight') foe.hears(h.x, h.z, 1);
-      } else {
+      } else if (foe.piece) g.smash.hit(foe.piece, 2, h, { shot: true });
+      else {
         const sure = foe.mood !== 'fight' && !foe.type.still;
         g.combat.strike(foe, this.damage(part) * (sure ? 1.25 : 1), h, { kind: 'shot', focus: true, pierce: true, heavy: part.does === 'stun', push: 4 });
         if (part.does && !foe.dead) {

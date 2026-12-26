@@ -468,6 +468,9 @@ export class Sheet {
         <h3>Focus</h3>
         <div class="pics">${icon('focus')}</div>
         <p>Tap Focus and time stops. Pick a part of a foe, see the odds, line up as many shots as your blue bar allows, then let them go. Heads daze, arms weaken their blows, legs slow them. Machines have a core: hard to hit, and it hurts most.</p>
+        <h3>Breaking things</h3>
+        <div class="pics">${pic('pot1')}${pic('pot2')}${pic('pot3')}${pic('lanternred')}</div>
+        <p>Crates, barrels, pots, tables, fences, market stalls: cut them, shoot them, roll through them, land on them, or knock somebody into them. Now and then there’s something inside. Red barrels go off, so be elsewhere. A lantern you shoot down lands on whoever is under it. Statues, pillars and lamp posts only give way to something big: the word BREAK, a firepot, a long drop. It all makes a noise, and the people who live there do mind. They tidy up when you’ve gone.</p>
         <h3>Sneaking</h3>
         <div class="pics">${pic('silks')}${pic('squire')}</div>
         <p>Tap Sneak and stay out of sight. A bar fills over anyone who’s noticing you. Strike before it’s full and the blow hits more than three times as hard. It’s easier at night, and behind people.</p>
@@ -483,7 +486,7 @@ export class Sheet {
         <p>You wake up at the last safe spot with everything you had. Falling costs time, never what you’ve earned.</p>
         <h3>The ring</h3>
         <div class="pics">${icon('ring')}</div>
-        <p>Slide two thumbs the same way, or tap the star under the map, for your pack, outfits, skills, journal and map.</p>
+        <p>Tap the star under the map, or slide two thumbs the same way. The world waits while it’s open. Swipe left and right to go around the ring, and up and down for the next one: Satchel, Words, Outfits, Quests and Pages. Tap whatever’s at the top to use it. Tap beside the ring to close it.</p>
       </div>`));
   }
 

@@ -113,6 +113,7 @@ export class Hero extends Actor {
     if (this.dodgeT > 0) {
       this.dodgeT -= dt;
       const k = HERO.dodgeSpeed * (0.35 + 0.65 * clamp(this.dodgeT / HERO.dodgeTime, 0, 1));
+      this.g.smash.barge(this, this.dodgeDir); // straight through a crate, if there's one in the way
       this.g.world.move(this, this.dodgeDir.x * k * dt, this.dodgeDir.z * k * dt);
       if (Math.random() < dt * 40) this.ghosts.push({ x: this.x, y: this.y, z: this.z, f: this.frame(), flip: this.face < 0, t: 0 });
       // a dash in the air holds its height
@@ -322,9 +323,12 @@ export class Hero extends Actor {
       this.lookAt(foe);
       const gap = dist(this, foe) - foe.r - 0.85;
       if (gap > 0) this.push(foe.x - this.x, foe.z - this.z, clamp(gap * 9, 2, 13));
-    } else if (input && input.push) {
-      this.lookAt({ x: this.x + input.x, z: this.z + input.z });
-      this.push(input.x, input.z, 3.4);
+    } else {
+      // nobody to cut: whatever's in front of you will do
+      const thing = g.smash.pick(this, 1.7, input, 1.25);
+      if (thing) this.lookAt(g.smash.target(thing, this));
+      else if (input && input.push) this.lookAt({ x: this.x + input.x, z: this.z + input.z });
+      if (input && input.push) this.push(this.dir.x, this.dir.z, 3.4);
     }
     this.acting = 'cut';
     this.reveal();
@@ -385,7 +389,8 @@ export class Hero extends Actor {
     this.acting = null;
     this.squash = 0.62;
     this.safe = Math.max(this.safe, 0.25);
-    g.combat.slam(this, wide, this.bladePower * (1.25 + far * (g.has('meteor') ? 0.36 : 0.26)));
+    // from high enough, not even stone holds
+    g.combat.slam(this, wide, this.bladePower * (1.25 + far * (g.has('meteor') ? 0.36 : 0.26)), fell > 3.4 ? 3 : 2);
     g.fx.ringAt(this.x, this.y, this.z, [1, 0.85, 0.55], 0.4, wide, 0.35);
     g.fx.dust(this.x, this.y, this.z, 12);
     g.fx.sparks(this.x, this.y + 0.3, this.z, [1, 0.85, 0.5], 10, 4);
@@ -405,7 +410,11 @@ export class Hero extends Actor {
       g.sound.play('empty', { gap: 0.3 });
       return;
     }
-    const foe = this.pick(10, input, 0.95, 8);
+    let foe = this.pick(10, input, 0.95, 8);
+    if (!foe) {
+      const thing = g.smash.pick(this, 9, input, 0.6, 8);
+      if (thing) foe = g.smash.target(thing, this);
+    }
     if (foe) this.lookAt(foe);
     else if (input && input.push) this.lookAt({ x: this.x + input.x, z: this.z + input.z });
     this.charges--;

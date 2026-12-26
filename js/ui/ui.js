@@ -57,6 +57,7 @@ export class UI {
     this.hud.update(dt);
     this.talk.update(dt);
     this.sheet.update(dt);
+    this.ring.update(dt);
     this.focus.update();
     this.range.update(dt);
     const running = mode === 'play' || mode === 'dead';
@@ -301,6 +302,7 @@ export class UI {
       ['The Warden was dealt with', how],
       ['Foes beaten', s.stats.kills],
       ['Friends found', s.friends.length],
+      ['Things broken', s.stats.smashed || 0],
       ['Time', mins === 1 ? '1 minute' : `${mins} minutes`],
     ];
     const list = el(`<div style="margin:2px 0 8px">${rows.map(([a, b]) => `<div class="set" style="min-height:38px;text-align:left"><label>${a}</label><b style="color:var(--gold)">${b}</b></div>`).join('')}</div>`);
@@ -318,6 +320,7 @@ export class UI {
       ['Into the High House', up],
       ['Words you know', `${g.words.known.length} of 5`],
       ['Friends found', s.friends.length],
+      ['Things broken', s.stats.smashed || 0],
       ['Time so far', mins === 1 ? '1 minute' : `${mins} minutes`],
     ];
     const list = el(`<div style="margin:2px 0 8px">${rows.map(([a, b]) => `<div class="set" style="min-height:38px;text-align:left"><label>${a}</label><b style="color:var(--gold)">${b}</b></div>`).join('')}</div>`);

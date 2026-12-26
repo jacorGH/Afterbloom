@@ -125,7 +125,7 @@ export class FocusView {
         // near the edge of the screen they'd end up on top of each other
         const gap = (a.h + b.h) / 2 + GAP - (b.y - a.y);
         if (gap > 0) a.y -= gap;
-      } else if (a) put(a, cx, a.y + (f.kind === 'eye' ? 96 : a.p.at > 0.5 ? -70 : 70));
+      } else if (a) put(a, cx, a.y + (f.kind === 'eye' ? 96 : f.piece ? 122 : a.p.at > 0.5 ? -70 : 70));
       for (const s of this.spots) if (s.p.side) this.between(s, center);
     }
     for (const s of this.spots) {

@@ -9,7 +9,7 @@ Released to the public domain under CC0 1.0: <https://github.com/open-duelyst/du
 - **Characters:** the 72 animated figures in `assets/art/units.webp`, and the bursts of light and smoke.
 - **Paintings:** the prologue, the endings and the sky (`assets/scenes/`).
 - **Music:** all eleven pieces (`assets/music/`), cut into loops.
-- **Sounds:** most of the fighting and magic. The pistol, footsteps, clicks and robot chirps were made for Afterbloom.
+- **Sounds:** most of the fighting and magic. The pistol, footsteps, clicks, robot chirps and everything that breaks were made for Afterbloom.
 - **Perk pictures:** 14 small icons.
 
 CC0 asks for no credit. They earned it anyway.

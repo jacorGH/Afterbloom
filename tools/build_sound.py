@@ -234,8 +234,66 @@ def voice(vowels, dur, base=86, breath=0.12, seed=40):
     return wet
 
 
+# ------------------------------------------------------------------ things breaking
+def crack_wood(seed, size=1.0):
+    """A crate gives way: a run of splitting, the hollow box behind it, then planks coming down."""
+    r = np.random.RandomState(seed)
+    parts = [(0, tone([140, 64], 0.2, 'sine', 0.001, 0.05), 0.9)]
+    at = 0
+    for i in range(6):
+        parts.append((at, noise(0.12, 240 / size, 4200, 0.014 + r.rand() * 0.02, 0.0008, seed * 10 + i), 1 - i * 0.12))
+        at += r.uniform(0.007, 0.024)
+    for f in (176, 288, 431, 702, 1130):
+        f *= r.uniform(0.93, 1.09) / size
+        parts.append((0, tone([f * 1.07, f], 0.24, 'sine', 0.001, 0.03 + 7 / f), 0.42))
+    for i in range(7):
+        t = 0.1 + r.rand() * 0.46
+        f = r.uniform(300, 860)
+        plank = lay((0, noise(0.05, 280, 3000, 0.008, 0.0006, seed * 20 + i), 0.9), (0, tone(f, 0.09, 'sine', 0.0008, 0.016), 0.7), (0, tone(f * 2.31, 0.06, 'sine', 0.0008, 0.009), 0.35))
+        parts.append((t, plank, 0.62 * (1 - t)))
+    return lay(*parts)
+
+
+def crack_pot(seed, pitch=1.0):
+    """Fired clay: a sharp high burst, then shards skipping over the floor."""
+    r = np.random.RandomState(seed)
+    parts = [(0, noise(0.16, 900 * pitch, 9000, 0.022, 0.0006, seed), 1), (0, tone([420 * pitch, 210 * pitch], 0.12, 'tri', 0.0008, 0.03), 0.6)]
+    for i in range(12):
+        t = (r.rand() ** 1.6) * 0.42
+        f = r.uniform(1500, 4300) * pitch
+        shard = lay((0, tone(f, 0.12, 'sine', 0.0006, 0.018 + r.rand() * 0.02), 1), (0, tone(f * 1.52, 0.08, 'sine', 0.0006, 0.012), 0.5), (0, noise(0.03, 2500, 10000, 0.004, 0.0005, seed * 9 + i), 0.7))
+        parts.append((t, shard, 0.5 * (1 - t * 1.6)))
+    return lay(*parts)
+
+
+def crack_stone(seed):
+    r = np.random.RandomState(seed)
+    parts = [(0, tone([105, 38], 0.4, 'sine', 0.001, 0.1), 1.1), (0, noise(0.5, 70, 1500, 0.09, 0.001, seed), 1), (0, noise(0.1, 900, 5200, 0.016, 0.0008, seed + 1), 0.55)]
+    for i in range(10):
+        t = 0.08 + r.rand() * 0.6
+        parts.append((t, noise(0.09, 160, 1700, 0.018, 0.001, seed * 7 + i), 0.55 * (1 - t)))
+    return lay(*parts)
+
+
+def rip(seed):
+    """Cloth, quickly."""
+    r = np.random.RandomState(seed)
+    parts, t = [], 0
+    while t < 0.24:
+        parts.append((t, noise(0.03, 900 + t * 5200, 7500, 0.007, 0.001, seed * 5 + len(parts)), 0.5 + r.rand() * 0.5))
+        t += r.uniform(0.006, 0.013)
+    return lay(*parts)
+
+
 def made():
     return {
+        'smashwood1': (crack_wood(61), -16), 'smashwood2': (crack_wood(62, 0.86), -16), 'smashwood3': (crack_wood(63, 1.18), -16),
+        'smashpot1': (crack_pot(64), -17), 'smashpot2': (crack_pot(65, 1.16), -17),
+        'smashstone': (crack_stone(66), -14), 'rip': (rip(67), -21),
+        'snip1': (lay((0, noise(0.1, 2300, 9500, 0.018, 0.004, 68), 1), (0.028, noise(0.1, 1800, 8000, 0.024, 0.006, 69), 0.7)), -28),
+        'snip2': (lay((0, noise(0.12, 1700, 8000, 0.022, 0.005, 70), 1), (0.034, noise(0.12, 2400, 9500, 0.026, 0.006, 71), 0.7)), -28),
+        'knock': (lay((0, noise(0.08, 260, 3200, 0.012, 0.0008, 72), 0.9), (0, tone([262, 236], 0.14, 'sine', 0.001, 0.03), 0.8), (0, tone(498, 0.1, 'sine', 0.001, 0.018), 0.45)), -20),
+        'fuse': (lay((0, noise(0.75, 3200, 11000, 0.6, 0.02, 73), 0.55), *[(i * 0.052 + (i * 37 % 7) * 0.004, noise(0.02, 2500, 10000, 0.003, 0.0004, 74 + i), 1) for i in range(12)]), -24),
         'word_rise': (lay((0, voice(['a', 'i', 'i'], 0.95, 92), 1), (0, noise(0.9, 300, 2600, 0.4, 0.2, 31), 0.4)), -14),
         'word_hold': (lay((0, voice(['o', 'o', 'u'], 1.1, 74), 1), (0.1, tone([1900, 2600, 2100], 0.9, 'sine', 0.05, 0.4), 0.14), (0.16, noise(0.5, 3000, 9000, 0.12, 0.01, 32), 0.25)), -14),
         'word_come': (lay((0, voice(['u', 'a', 'u'], 0.75, 98), 1), (0, tone([900, 240], 0.4, 'saw', 0.02, 0.2), 0.12)), -15),

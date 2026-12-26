@@ -20,6 +20,7 @@ export class Person extends Actor {
     this.waitT = rand(1, 5);
     // you can jump on people. they'd rather you didn't
     this.block = g.world.block(thing.x, thing.z, 0.4, false, 1.5, { bounce: 0.62, hit: () => this.stepped() });
+    this.block.roams = !!thing.wander;
     if (!thing.wander) g.world.occupy(this.block);
   }
 

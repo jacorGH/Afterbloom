@@ -1,6 +1,6 @@
 // Keeps the whole game on the phone. A new version is downloaded completely
 // before any of it is used, and only starts when you tap "Update ready".
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const CACHE = `afterbloom-${VERSION}`;
 const FILES = [
   './',
@@ -29,6 +29,7 @@ const FILES = [
   './js/game/legs.js',
   './js/game/race.js',
   './js/game/sky.js',
+  './js/game/smash.js',
   './js/game/state.js',
   './js/game/tips.js',
   './js/game/uses.js',
@@ -49,12 +50,14 @@ const FILES = [
   './js/ui/map.js',
   './js/ui/rangeview.js',
   './js/ui/ring.js',
+  './js/ui/rings.js',
   './js/ui/sheet.js',
   './js/ui/slides.js',
   './js/ui/talk.js',
   './js/ui/title.js',
   './js/ui/ui.js',
   './js/ui/wheel.js',
+  './js/world/brittle.js',
   './js/world/city.js',
   './js/world/kit.js',
   './js/world/mesh.js',
